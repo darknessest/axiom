@@ -228,6 +228,10 @@ func _button(id: String) -> Vector2:
 	return Vector2.ZERO
 
 func _slot_rect(i: int) -> Rect2:
+	# On compact landscape and foldable displays leave a clear center strip.
+	if _bounds.x / _bounds.y < 1.65:
+		var x:float = _bounds.x * 0.5 + [-279, -152, 28][i]
+		return Rect2(x, _bounds.y - 86, SLOT - 3, 58)
 	return Rect2(_bounds.x * 0.5 + SLOT * (i - 1.5), _bounds.y - 73, SLOT - 3, 58)
 
 func _finger(event: InputEventScreenTouch) -> void:

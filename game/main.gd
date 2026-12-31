@@ -42,8 +42,8 @@ func _ready() -> void:
 	add_child(menu)
 	hud.action.connect(_action)
 	menu.action.connect(_menu_action)
-	if OS.has_feature("mobile") or OS.has_feature("web"):
-		get_viewport().scaling_3d_scale=clampf(1440.0/get_window().size.x,0.55,0.95)
+	get_viewport().size_changed.connect(_resize)
+	_resize()
 	music.stream=preload("res://game/resonance.ogg")
 	music.volume_db=-9
 	add_child(music)
@@ -178,3 +178,12 @@ func _physics_process(dt:float) -> void:
 func _notification(what:int) -> void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and running:
 		_pause("pause")
+
+# Preserve gameplay on a change of display. Limit fragment work independently
+# of the HUD so glyphs and hit areas stay native-resolution after an unfold.
+func _resize() -> void:
+	var size := get_window().size
+	if size.x < 1 or size.y < 1: return
+	var pixel_budget := 2750000.0 if OS.has_feature("mobile") else 1820000.0
+	get_viewport().scaling_3d_scale=clampf(sqrt(pixel_budget / (size.x*size.y)),0.5,1.0)
+	camera.keep_aspect=Camera3D.KEEP_HEIGHT

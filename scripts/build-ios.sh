@@ -16,6 +16,8 @@ mkdir -p "$out" "$work/Payload"
 if grep -E 'SCRIPT ERROR:|ERROR: Failed to load script' "$work/import.log"; then
   exit 1
 fi
+"$GODOT" --headless --script tests/campaign.gd
+"$GODOT" --headless --fixed-fps 60 --script tests/controller.gd
 "$GODOT" --headless --export-release iOS "$work/Axiom.ipa"
 cd "$work"
 test -s Axiom.pck
@@ -26,6 +28,7 @@ for key in NSCameraUsageDescription NSPhotoLibraryUsageDescription NSMicrophoneU
     plutil -remove "$key" "$plist"
   fi
 done
+xcodebuild -version
 xcodebuild -project Axiom.xcodeproj -scheme Axiom -configuration Release \
   -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$work/DerivedData" \
   ARCHS=arm64 MARKETING_VERSION="0.1.${GITHUB_RUN_NUMBER:-0}" CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER:-1}" \

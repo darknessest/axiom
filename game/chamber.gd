@@ -141,8 +141,8 @@ func _cargo() -> void:
 		sign3("↑",home+Vector3(0,-1,0),0.016)
 	else:
 		twin = core(Vector3(3,0.66,5),RED)
-		home = Vector3(-5,0,-1)
-		other = Vector3(5,0,-1 if "mirror" in parts else -7)
+		home = Vector3(-5,0,-2.2 if "veil" in parts else -1)
+		other = Vector3(5,0,-1 if "mirror" in parts else (-9.2 if "veil" in parts else -7))
 		sockets = [pad(home,1.35,WHITE),pad(other,1.35,RED)]
 		box(Vector3(0,0.03,0),Vector3(0.04,0.04,24),INK)
 		if "veil" not in parts:
@@ -340,7 +340,7 @@ func _carry(dt:float,p:Vector3,forward:Vector3) -> void:
 	if active[1]:
 		twin.position.x=-cube.position.x
 		# In Exclusion, reflection folds across the glass rather than the seam.
-		twin.position.z= -6.8-cube.position.z if veil else cube.position.z
+		twin.position.z= maxf(-11.8,-6.8-cube.position.z) if veil else cube.position.z
 	var a := _flat(cube.position,home)<1.22
 	var b := _flat(twin.position,other)<1.22
 	sockets[0].material_override=mat(CYAN if a else WHITE,true)

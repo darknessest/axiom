@@ -25,6 +25,17 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Prefer the Duo SDK when installed
+        shell: bash
+        run: |
+          for version in 27.3 27.2 27.1 27.0 27; do
+            developer="/Applications/Xcode_${version}.app/Contents/Developer"
+            if [[ -d "$developer" ]]; then
+              echo "DEVELOPER_DIR=$developer" >> "$GITHUB_ENV"
+              break
+            fi
+          done
+
       - name: Fetch and verify Godot 4.7.2
         shell: bash
         working-directory: ${{ runner.temp }}

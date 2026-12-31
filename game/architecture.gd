@@ -52,7 +52,7 @@ void fragment() {
         float n = texture(grain, UV * 0.18).r - 0.5;
         float g = texture(grain, UV * 0.91).r - 0.5;
         float flecks = texture(grain, UV * 3.8).r - 0.5;
-        float aggregate = 1.0 + 0.37*n + 0.33*g + 0.58*flecks - 0.36*seam;
+        float aggregate = 1.0 + 0.37*n + 0.36*g + 0.68*flecks - 0.36*seam;
         if (slab) {
             // Grazing reflection of the back wall and its pair of vertical lights.
             float t = clamp((13.0 + world.z) / max(0.001, d.z), 0.0, 10.0);
@@ -74,7 +74,7 @@ void fragment() {
             float aa = clamp(fwidth(hole), 0.003, 0.032);
             aggregate -= 0.61 * band(hole, 0.013, aa) * min(1.0, 0.02/aa);
             aggregate += 0.22 * (texture(grain, UV * vec2(1.1,0.056)).r - 0.5);
-            float form = texture(grain, floor(tile) * 0.061).r;
+            float form = textureLod(grain, floor(tile) * 0.061, 2.0).r;
             aggregate += 0.23 * (form-0.5);
             float h = world.y;
             float top = smoothstep(6.6, 14.5, h);
@@ -136,7 +136,7 @@ void fragment() {
 }
 """
 
-static var grain: ImageTexture
+const GRAIN = preload("res://game/grain.png")
 var _mesh := SurfaceTool.new()
 var _material := ShaderMaterial.new()
 var _stone: Color
@@ -158,19 +158,11 @@ func build(chapter: int, room: int) -> void:
 	_finish(room)
 
 func _finish(room: int) -> void:
-	if not grain:
-		var noise := FastNoiseLite.new()
-		noise.frequency = 0.064
-		noise.noise_type = FastNoiseLite.TYPE_PERLIN
-		noise.fractal_octaves = 5
-		var image := noise.get_seamless_image(512, 512)
-		image.generate_mipmaps()
-		grain = ImageTexture.create_from_image(image)
 	var shader := Shader.new()
 	shader.code = SURFACE
 	var material := _material
 	material.shader = shader
-	material.set_shader_parameter("grain", grain)
+	material.set_shader_parameter("grain", GRAIN)
 	material.set_shader_parameter("sun", Vector3(_light.r, _light.g, _light.b))
 	material.set_shader_parameter("flag", Vector3(_flag.r, _flag.g, _flag.b))
 	material.set_shader_parameter("angle", [0.42, -0.65, 0.85][room])

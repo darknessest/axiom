@@ -43,9 +43,9 @@ func solid(p:Vector3, size:Vector3) -> StaticBody3D:
 	var bounds := BoxShape3D.new()
 	bounds.size = size
 	shape.shape = bounds
-	add_child(body)
-	body.add_child(shape)
 	body.position = p
+	body.add_child(shape)
+	add_child(body)
 	return body
 
 func sign3(txt:String,p:Vector3,scale_px:float=0.005,color:Color=WHITE,root:Node3D=self) -> Label3D:

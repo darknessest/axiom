@@ -29,7 +29,7 @@ const ROOMS = [
 	"Mirror the white core until the red one sits in its socket. Turn Mirror off, then move the white core alone.",
 	["","Mirror",""], ["offset"], "THE TWO REPORTS NO LONGER AGREE."],
 	["Exclusion", "Send the copy through glass. Cross the veil.",
-	"Use Mirror to seat the far copy, then release the link and finish the white socket. Phase lets you walk through cyan glass.",
+	"Mirror reflects depth across glass. Move the white core away from it to send red deeper. Unlink and seat white. Phase lets you walk through cyan glass.",
 	["Phase","Mirror",""], ["offset","veil"], "NO ONE REMEMBERS THE ORIGINAL."],
 	["Corner Case", "Stand inside both fields at once.",
 	"Apply the maximum metric. Distance is the larger of horizontal and vertical gaps. The square fields now share a corner.",
