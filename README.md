@@ -1,0 +1,41 @@
+# AXIOM
+
+A first-person puzzle game set inside the Institute of Necessary Truths. Each chamber grants a few specific exceptions to ordinary physics. Early on, applying a law cancels the last one. The final chapter lets you maintain two.
+
+[Download the latest unsigned IPA](https://github.com/darknessest/axiom/releases/latest/download/Axiom.ipa) · [Installation and builds](docs/ios.md) · [Chamber guide and further experiments](docs/experiments.md)
+
+## Play
+
+Move with the left thumb and swipe on the right to look. Tap a scope below the crosshair, then **Apply** to toggle it. Each chamber has one designated object or linked assembly. **Use** near a white core to guide or release it, at a dial to change the cable length, or by the emitter to launch a pulse. The question mark shows a hint. Walk into the lit elevator to complete a room.
+
+The **Chambers** menu lets you explore all 18 rooms. Checks track individual completions. A restart resets the apparatus. Relaunching resumes at the beginning of the last room.
+
+| Action | Controller | Keyboard and mouse |
+|---|---|---|
+| Move and look | Left and right sticks | WASD and mouse |
+| Choose law | Bumpers | 1–3 or wheel |
+| Apply or release | Right trigger | F or right click |
+| Use | X | E or left click |
+| Jump | A | Space |
+| Hint | Y | H |
+| Reset | D-pad down | R |
+| Pause | Start | Esc |
+
+## Develop
+
+Open project.godot in Godot 4.7.2. The project uses GDScript and the Compatibility renderer. No third-party game addons are required. The same project exports to iOS and Web. The game has its own original ambient score and a narration_cue signal for later voice work.
+
+Run tests with isolated user data because the controller simulation enters real rooms and records progress.
+
+```sh
+godot --headless --import
+godot --headless --script tests/campaign.gd
+XDG_DATA_HOME="$(mktemp -d)" godot --headless --fixed-fps 60 --script tests/controller.gd
+AXIOM_CAPTURE=/tmp godot --resolution 1440x700 --script tests/duo.gd
+```
+
+The first suite samples puzzle positions and simulates apparatus timing. The second runs the character controller and synthetic touch and gamepad events. The graphical test resizes the same active room from 2034 × 1398 to 2670 × 1878 and back. These [iPhone Duo landscape sizes](https://www.apple.com/iphone-duo/specs/) check layout and state preservation. Physical folds, camera occlusion, iOS memory pressure and sustained device frame rate still need hardware testing.
+
+The room shell uses one combined mesh and a shader for window light and reflections. A mipmapped 2048 × 2048 grayscale texture provides the surface grain. The 3D resolution scales with pixel budget separately from the HUD. Rendering targets 60 fps. Inspect performance on a real device before increasing the budget.
+
+Godot Engine and third-party notices are in [docs/licenses](docs/licenses).
