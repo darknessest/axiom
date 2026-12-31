@@ -1,6 +1,11 @@
 name: Build iOS
 on:
   workflow_dispatch:
+    inputs:
+      reuse_engine:
+        description: "Game data only · reuse the verified ios-2-1 Godot 4.7.2 arm64 engine"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths-ignore:
@@ -19,7 +24,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: ${{ inputs.reuse_engine && 'ubuntu-latest' || 'macos-26' }}
     timeout-minutes: 25
     outputs:
       tag: ${{ steps.feed.outputs.tag }}
@@ -29,6 +34,7 @@ jobs:
           persist-credentials: false
 
       - name: Prefer the Duo SDK when installed
+        if: ${{ !inputs.reuse_engine }}
         shell: bash
         run: |
           for version in 27.3 27.2 27.1 27.0 27; do
@@ -40,6 +46,7 @@ jobs:
           done
 
       - name: Fetch and verify Godot 4.7.2
+        if: ${{ !inputs.reuse_engine }}
         shell: bash
         working-directory: ${{ runner.temp }}
         run: |
@@ -58,7 +65,37 @@ jobs:
           echo "GODOT=$PWD/Godot.app/Contents/MacOS/Godot" >> "$GITHUB_ENV"
 
       - name: Build unsigned device IPA
+        if: ${{ !inputs.reuse_engine }}
         run: scripts/build-ios.sh
+
+      - name: Fetch and verify the Linux editor for a data update
+        if: inputs.reuse_engine
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          file=Godot_v4.7.2-stable_linux.x86_64
+          curl -fsSL --retry 3 "https://github.com/godotengine/godot/releases/download/4.7.2-stable/$file.zip" -o editor.zip
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  editor.zip" | sha256sum -c
+          unzip -q editor.zip
+          chmod +x "$file"
+          echo "GODOT=$PWD/$file" >> "$GITHUB_ENV"
+
+      - name: Export game data and verify the base engine
+        if: inputs.reuse_engine
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/ios
+          gh release download ios-2-1 -p Axiom.ipa -p icon.png -D build/ios
+          mv build/ios/Axiom.ipa "$RUNNER_TEMP/engine.ipa"
+          "$GODOT" --headless --import
+          python3 scripts/test.py
+          "$GODOT" --headless --export-pack iOS "$PWD/build/ios/Axiom.pck"
+          python3 docs/qa/reuse-engine.py "$RUNNER_TEMP/engine.ipa" build/ios/Axiom.pck "$GITHUB_RUN_NUMBER"
+
+      - name: Replay all 30 chambers from the IPA
+        run: python3 docs/qa/verify-ipa.py build/ios/Axiom.ipa --sha256 "$(cut -d' ' -f1 build/ios/Axiom.ipa.sha256)"
 
       - name: Generate the release feed
         id: feed
@@ -89,6 +126,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.build.outputs.tag }}
+          ENGINE: ${{ inputs.reuse_engine && 'Game data update using the verified ios-2-1 Godot 4.7.2 engine.' || 'Built with Xcode.' }}
         run: |
           set -euo pipefail
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" -n Axiom-iOS
@@ -96,4 +134,4 @@ jobs:
           gh release create "$TAG" \
             Axiom.ipa Axiom.ipa.sha256 source.json icon.png --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Axiom · iOS build $GITHUB_RUN_NUMBER" --latest \
-            --notes "Unsigned arm64 build for LiveContainer. Download Axiom.ipa in Safari, then import it from Files. Commit $GITHUB_SHA."
+            --notes "Unsigned arm64 build for LiveContainer. Download Axiom.ipa in Safari, then import it from Files. $ENGINE Commit $GITHUB_SHA."

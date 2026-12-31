@@ -55,3 +55,7 @@ python3 docs/qa/verify-ipa.py Axiom.ipa --sha256 "$(awk 'NR == 1 {print $1}' Axi
 ```
 
 The check validates the checksum, ZIP and app identity, then extracts the game pack into a temporary directory. Each replay uses an isolated profile. All 30 exits must work in order and the recorded chamber times must agree to a hundredth of a second across 30, 60 and 120 simulated frames per second. Physics stays at 60 Hz. The test exercises the shipped game data. Launching the native executable, measuring device performance and validating LiveContainer still require an iPhone or iPad.
+
+### Game data updates
+
+Manual runs of **Build iOS** can reuse the unsigned Godot 4.7.2 arm64 engine from `ios-2-1` for script and asset updates. The Linux runner verifies the original IPA, app icon, project settings and export preset against pinned digests. It replaces the game pack and version fields. Use the default Xcode build for any platform, native plugin, app icon or engine change. Both routes run the gameplay suites and replay the final IPA before release.
