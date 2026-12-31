@@ -18,6 +18,7 @@ def source(ipa: Path, repository: str, tag: str) -> dict:
     version = {
         "version": info["CFBundleShortVersionString"],
         "buildVersion": info["CFBundleVersion"],
+        "buildNumber": info["CFBundleVersion"],  # LiveContainer Sources
         "date": datetime.now(timezone.utc).date().isoformat(),
         "downloadURL": f"{base}/{ipa.name}",
         "size": ipa.stat().st_size,

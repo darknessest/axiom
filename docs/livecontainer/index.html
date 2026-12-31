@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#141617"><meta name="robots" content="noindex">
+<title>Axiom · LiveContainer</title><link rel="icon" href="icon.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#141617;color:#f6f5ee;font:1rem/1.5 system-ui,sans-serif}
+main{width:min(92%,33rem);margin:auto;padding:clamp(2rem,7vh,5rem) 1rem}
+header{display:flex;align-items:center;gap:.8rem;font:bold .83rem/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.13em}
+img{width:3.1rem;height:3.1rem}h1{font-size:clamp(3.2rem,17vw,6.6rem);line-height:1;letter-spacing:-.06em;margin:2.2rem 0 .6rem}p{color:#c9cac4}b{color:#ff735b}
+a,button{font:inherit;color:inherit;cursor:pointer}a.cta,button{display:block;text-align:center;padding:1rem;font-weight:650;text-decoration:none}
+a.cta{border:1px solid #6c6d6d;margin:.75rem 0}a.primary{background:#ff593d;color:#101111;border-color:#ff593d;margin-top:1.75rem}
+h2{font-size:1.12rem;margin:2rem 0 .4rem}section{display:flex;border:1px solid #686968}
+button{color:#ff8069;background:transparent;border:0;border-left:1px solid #686968;padding:.8rem 1rem}
+input{background:transparent;color:inherit;border:0;min-width:0;flex:1;padding:.8rem;font:1rem ui-monospace,monospace}
+footer{padding-top:1.2rem;margin-top:1.8rem;border-top:1px solid #454749;color:#c9cac4}a:focus-visible,button:focus-visible{outline:2px solid white;outline-offset:3px}
+</style></head>
+<body><main><header><img src="icon.png" alt="">Institute of Necessary Truths</header>
+<h1>AXIOM</h1><b>v{{VERSION}}</b> &nbsp; / &nbsp; iOS {{OS}}+ &nbsp; / &nbsp; {{SIZE}} MB
+<p>Rewrite the laws of physics to escape 18 first-person puzzle chambers.</p>
+<a class="cta primary" id="install" href="{{IPA}}">Install in LiveContainer</a>
+<a class="cta" id="add" href="source.json">Add Axiom source</a>
+<h2>Source URL</h2>
+<p>In LiveContainer, open Sources, tap + and paste this address.</p>
+<section><input id="url" readonly aria-label="Source URL"><button id="copy">Copy</button></section>
+<footer>For manual import, <a href="{{IPA}}" download>download the unsigned IPA</a> to Files and select it from LiveContainer’s Apps tab.</footer>
+</main><script>
+const src=new URL("source.json", location.href).href, ipa=new URL("{{IPA}}",location.href).href;
+const field=document.querySelector("#url"),copy=document.querySelector("#copy");
+field.value=src;
+document.querySelector("#install").href="livecontainer://install?url="+encodeURIComponent(ipa);
+document.querySelector("#add").href="livecontainer://source?url="+encodeURIComponent(src);
+copy.onclick=async()=>{field.focus();field.select();try{await navigator.clipboard.writeText(src);copy.textContent="Copied"}catch{copy.textContent="Selected"}};
+</script></body></html>

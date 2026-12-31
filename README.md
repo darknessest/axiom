@@ -4,6 +4,10 @@ A first-person puzzle game set inside the Institute of Necessary Truths. Each ch
 
 [Download the latest unsigned IPA](https://github.com/darknessest/axiom/releases/latest/download/Axiom.ipa) · [Installation and builds](docs/ios.md) · [Chamber guide and further experiments](docs/experiments.md)
 
+## LiveContainer
+
+Use **Sources → +** to add the [release feed](https://github.com/darknessest/axiom/releases/latest/download/source.json) when the repository is public. The [install page](https://darknessest.github.io/axiom/) also supports direct installation when GitHub Pages is enabled. See [iOS distribution](docs/ios.md) for private downloads and deployment settings.
+
 ## Play
 
 Move with the left thumb and swipe on the right to look. Tap a scope below the crosshair, then **Apply** to toggle it. Each chamber has one designated object or linked assembly. **Use** near a white core to guide or release it, at a dial to change the cable length, or by the emitter to launch a pulse. The question mark shows a hint. Walk into the lit elevator to complete a room.

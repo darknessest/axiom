@@ -1,6 +1,18 @@
 # Axiom on iPhone and iPad
 
-## Get a build
+## Install from LiveContainer
+
+For a public repository, open **Sources → +** in LiveContainer and paste the following address. Choose **Axiom** and tap **Install**.
+
+```text
+https://github.com/darknessest/axiom/releases/latest/download/source.json
+```
+
+With GitHub Pages enabled, the [installation page](https://darknessest.github.io/axiom/) has buttons to install the current build directly or subscribe to the [Pages feed](https://darknessest.github.io/axiom/source.json). Use Safari to open the page. If you have no Sources tab, use the direct install button or the Files method below. Only subscribe to one feed.
+
+The [LiveContainer source workflow](https://github.com/darknessest/axiom/actions/workflows/livecontainer.yml) verifies the latest release archive, checksum, bundle ID, version, minimum iOS version and size. It packages the page and feed with the matching IPA and icon. The page refreshes after each successful main-branch iOS release. To enable it, choose **GitHub Actions** in [Settings → Pages](https://github.com/darknessest/axiom/settings/pages), then run **LiveContainer source** once on main. The workflow skips deployment when Pages is off.
+
+## Import from Files
 
 1. If this repository is private, sign in to GitHub in Safari with an account that can read it.
 2. Open [the latest release](https://github.com/darknessest/axiom/releases/latest) and download [Axiom.ipa](https://github.com/darknessest/axiom/releases/latest/download/Axiom.ipa) to Files. A private GitHub download requires your GitHub session, so use Safari if a downloader shows a 404.

@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths-ignore:
       - "docs/**"
+      - ".github/workflows/livecontainer.yml"
+      - ".github/workflows/ios.yml"
+      - "scripts/ipa-source.py"
       - "**/*.md"
 
 permissions:
