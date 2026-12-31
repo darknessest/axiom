@@ -1,5 +1,9 @@
 # Field notes
 
+## The atrium
+
+The central concourse links ten wings on two levels. Climb either ramp or lift yourself, drift a group of objects into the air and send them across the concourse with Impulse. The rotating knots break when struck by a fast object. Look for one near the entrance, one under the bridge approach and one on the west gallery. A broken knot stays broken even if you leave the building.
+
 ## Implemented campaign
 
 **Impulse** begins with a mechanical contradiction. Two actuators on a common carriage exert F and −kF. Ordinary k = 1 gives zero net force. Removing the reaction drives the frame. Reversing it doubles the drive. The track engages its brake when normal physics returns. In *Internal Affairs* the stop catches you. In *Dead Reckoning* you must estimate stopping distance. In *Counterweight* you also have to change your own weight to reach the switch.

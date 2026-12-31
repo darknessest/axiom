@@ -7,9 +7,9 @@ func run():
 	var game=load("res://game/main.tscn").instantiate()
 	root.add_child(game)
 	game.hud.touch=true
-	game._load(0)
 	game._pause("start")
 	await capture("title")
+	game._load(0)
 	game._resume()
 	await capture("impulse")
 	game._load(25)

@@ -25,6 +25,15 @@ var laws:Array
 var hint:String
 var complete:=false
 var fraction:=0.0
+var control:Node3D
+var switch_left:=0.0
+var selector:=0.0
+var press:Node3D
+var flywheels:Array[Node3D]=[]
+var field_rings:Array[Node3D]=[]
+var meter_shade:MeshInstance3D
+var recoil:=0.0
+var time:=0.0
 var barrier:StaticBody3D
 var pane:Node3D
 var lamp:MeshInstance3D
@@ -59,7 +68,8 @@ var samples:=PackedVector3Array()
 var cursor:=0
 var recorded:=0
 var accumulator:=0.0
-var ghost:Node3D
+const Afterimage = preload("res://game/echo_body.gd")
+var ghost:Afterimage
 var plate_a:MeshInstance3D
 var plate_b:MeshInstance3D
 var point_b:=B
@@ -86,11 +96,7 @@ func _distance(p:Vector3,q:Vector3)->float:
 func _glass(z:float)->void:
 	barrier=solid(Vector3(0,4,z),Vector3(18,8,0.12))
 	pane=group(barrier.position)
-	box(Vector3.ZERO,Vector3(18,8,0.08),Color("67e8fc35"),true,pane)
-	for x in range(-8,9,2):
-		box(Vector3(x,0,0),Vector3(0.026,8,0.12),CYAN,true,pane)
-	for y in [-3,0,3]:
-		box(Vector3(0,y,0),Vector3(18,0.04,0.12),CYAN,true,pane)
+	membrane(pane,17.92,8)
 	mark("phase",Vector3(1,-1.25,0.09),1.15,CYAN,pane)
 
 func sync() -> void:
@@ -117,6 +123,8 @@ func use_at(p:Vector3)->void:
 		if active[2]:
 			message.emit("blocked")
 			return
+		selector-=PI*0.5
+		switch_left=0.28
 		orb.position.y=1.48
 		bounce_speed=0
 		released=true
@@ -124,9 +132,32 @@ func use_at(p:Vector3)->void:
 
 func step(dt:float,p:Vector3)->void:
 	if complete: return
-	if platform: _loop_step(dt,p)
-	elif orb: _bounce_step(dt,p)
-	else: _echo_step(dt,p)
+	time=fmod(time+dt,TAU*10)
+	if platform:
+		_loop_step(dt,p)
+		var rate:=0.37 if not active[2] else (4.8 if powered else 0.96+fraction*2.7)
+		for j in flywheels.size():
+			flywheels[j].rotation.y+=dt*rate*(1 if j%2==0 else -1)
+	elif orb:
+		_bounce_step(dt,p)
+		switch_left=maxf(switch_left-dt,0.0)
+		flick(control,dt,selector,switch_left>0)
+		if not active[2]:
+			var rotor:Node3D=orb.get_meta("rotor")
+			rotor.rotation.z+=dt*(0.6+0.74*absf(bounce_speed))
+			orb.rotation.y+=dt*bounce_speed*0.32
+			recoil=move_toward(recoil,0.0,dt*0.55)
+			press.position.y=-recoil
+			var turn:=dt*(1.9 if active[1] else 0.23)
+			field_rings[0].rotation.y+=turn
+			field_rings[1].rotation.y-=turn
+		shade_core(orb,meter_shade)
+		if receiving: depress(receiving,dt,_distance(p,HIGH)<1.45)
+	else:
+		_echo_step(dt,p)
+		recorder.position.y=2.35+(point_b.y if returning else 0)+0.085*sin(time*2.2)
+		destination.position.y=2.35+(0.0 if returning else point_b.y)+0.085*cos(time*2.2)
+
 
 func _loop_setup()->void:
 	if kind=="counter": _glass(1.5)
@@ -137,19 +168,20 @@ func _loop_setup()->void:
 		var point:=HUB+Vector3(sin(az)*4.5,0.06,cos(az)*4.5)
 		box(point,Vector3(0.07,0.03,0.54),WHITE,true).rotation.y=az
 	outline(HUB+Vector3.UP*0.04,0.92,48,RED)
-	box(HUB+Vector3.UP*1.54,Vector3(0.68,3.08,0.68),INK)
-	for y in [0.2,1.4,2.95]:
-		box(HUB+Vector3.UP*y,Vector3(0.73,0.08,0.73),GOLD,true)
-	winding=mark("ring" if direction==0 else "clockwise",HUB+Vector3(0,2.2,0.36),0.56,Color("c29bff"))
+	machinery.attach(self,"spindle",HUB)
+	contact_shadow(HUB,1.81,1.81)
+	for h in [0.22,1.60,2.95]:
+		flywheels.append(machinery.attach(self,"flywheel",HUB+Vector3.UP*h))
+	winding=mark("ring" if direction==0 else "clockwise",HUB+Vector3(0,2.2,0.389),0.56,Color("c29bff"))
 	if direction<0: winding.scale.x*=-1
-	meter=box(HUB+Vector3(0,0.34,0.36),Vector3(0.18,0.87,0.02),CYAN,true)
+	meter=box(HUB+Vector3(0,0.34,0.385),Vector3(0.18,0.87,0.02),CYAN,true)
 	meter.hide()
 	platform=group(ORIGIN)
-	box(Vector3.ZERO,Vector3(2.5,0.07,2.5),INK,false,platform)
-	lamp=box(Vector3.UP*0.052,Vector3(2.2,0.04,2.2),GOLD,true,platform)
+	machinery.attach(platform,"lift")
+	contact_shadow(ORIGIN,4.38,4.38)
+	lamp=box(Vector3.UP*0.042,Vector3(2.42,0.024,2.42),GOLD,true,platform)
 	for side in [-1,1]:
-		box(ORIGIN+Vector3(side*1.47,3,0),Vector3(0.09,6,0.1),STEEL)
-		box(ORIGIN+Vector3(side*1.47,3.7,0),Vector3(0.14,0.34,0.18),RED,true)
+		machinery.attach(self,"guide",ORIGIN+Vector3(side*1.47,0,0))
 	outline(ORIGIN+Vector3.UP*3.7,1.35,4,RED)
 	if kind=="double": outline(ORIGIN+Vector3.UP*7.7,1.35,4,GOLD)
 	trail=MultiMeshInstance3D.new()
@@ -237,19 +269,15 @@ func guide_vertical(y:float,vy:float)->float:
 
 func _bounce_setup()->void:
 	if kind=="freeze": _glass(-2.2)
-	box(CONSOLE+Vector3.UP*0.61,Vector3(1.5,1.22,0.78),INK)
-	box(CONSOLE+Vector3.UP*1.25,Vector3(1.51,0.1,0.79),GOLD,true)
-	mark("hand",CONSOLE+Vector3(0,0.68,0.4),0.74,GOLD)
-	orb=core(Vector3(-2,1.48,0.3),WHITE)
+	control=terminal(group(CONSOLE))
 	var base:=Vector3(-2,0,0.3)
-	outline(base+Vector3.UP*0.055,1.65,56,GOLD)
-	for i in 4:
-		var angle:=i*PI/2+PI/4
-		var off:=Vector3(cos(angle)*1.61,0,sin(angle)*1.61)
-		box(base+off+Vector3.UP*3.7,Vector3(0.09,7.4,0.09),STEEL)
-		box(base+off+Vector3.UP*5.1,Vector3(0.14,1.2,0.14),RED,true)
-	for y in [LOW_EDGE,HIGH_EDGE]: outline(base+Vector3.UP*y,1.68,56,RED)
-	box(base+Vector3.UP*7.48,Vector3(3.2,0.19,3.2),INK)
+	orb=core(base+Vector3.UP*1.48,WHITE)
+	machinery.attach(self,"resonator",base)
+	press=machinery.attach(self,"anvil",base)
+	meter_shade=contact_shadow(base,2.54,2.54)
+	contact_shadow(base,5.25,5.25)
+	for y in [LOW_EDGE,HIGH_EDGE]:
+		field_rings.append(machinery.attach(self,"capture",base+Vector3.UP*y))
 	if kind!="bounce":
 		receiving=pad(HIGH,1.5,GOLD)
 		var upper:=kind=="pendulum"
@@ -270,11 +298,15 @@ func _bounce_step(dt:float,p:Vector3)->void:
 			orb.position.y=FLOOR_Y+bounce_speed*residual-4.9*residual*residual
 			bounce_speed-=9.8*residual
 			hits+=1
-			if bounce_speed>1.3: impact.emit()
+			if bounce_speed>1.3:
+				impact.emit()
+				recoil=minf(0.048,impact_speed*0.008)
 			if bounce_speed<0.42: released=false
 		if orb.position.y>6.98:
 			released=false
 			orb.position.y=1.48
+			bounce_speed=0.0
+			orb.rotation.y=0
 			message.emit("blocked")
 	var y:=orb.position.y
 	var band:=y>=LOW_EDGE and y<=HIGH_EDGE
@@ -297,8 +329,8 @@ func _echo_setup()->void:
 		point_b.y=3
 		var base:=point_b-Vector3.UP*1.5
 		solid(base,Vector3(3.6,3,3.6))
-		box(base,Vector3(3.6,3,3.6),STEEL)
-		box(base+Vector3.UP*1.32,Vector3(3.62,0.12,3.62),RED,true)
+		machinery.attach(self,"pillar",base-Vector3.UP*1.5)
+		contact_shadow(base-Vector3.UP*1.5,5.73,5.73)
 		mark("up",base+Vector3.BACK*1.81,1.0,CYAN)
 	delay={"echo":4.0,"slip":1.7,"loft":2.1,"return":1.35}[kind]
 	if kind in ["loft","return"]:
@@ -315,12 +347,10 @@ func _echo_setup()->void:
 	if kind=="return":
 		triple_lock=true
 		hint="Record on cyan. Cross with all powers. Restore time to record again, then slow it to return."
-	ghost=group(A)
-	var glass_body:=Color("69fafb77")
-	box(Vector3(0,1.56,0),Vector3(0.39,0.39,0.39),glass_body,true,ghost)
-	box(Vector3(0,1.57,0),Vector3(0.41,0.038,0.41),CYAN,true,ghost)
-	for i in 6:
-		box(Vector3(0,1.18-i*0.16,0),Vector3(0.64-i*0.067,0.128,0.33),glass_body,true,ghost)
+	ghost=Afterimage.new()
+	add_child(ghost)
+	ghost.position=A
+	ghost.build()
 	ghost.hide()
 
 func _on_plate(p:Vector3,q:Vector3)->bool:
@@ -342,7 +372,7 @@ func _echo_step(dt:float,p:Vector3)->void:
 			recorded=mini(recorded+1,MAX_SAMPLES)
 		if recorded>period:
 			var start:=posmod(cursor-1-period,MAX_SAMPLES)
-			ghost.position=samples[start].lerp(samples[(start+1)%MAX_SAMPLES],accumulator*30)
+			ghost.follow(samples[start].lerp(samples[(start+1)%MAX_SAMPLES],accumulator*30),dt*pace)
 			ghost.visible=_distance(ghost.position,p)>0.58
 	var on_origin:bool=active[1] and recorded>period and _on_plate(ghost.position,origin)
 	var arrived:=_on_plate(p,dest)
@@ -356,6 +386,8 @@ func _echo_step(dt:float,p:Vector3)->void:
 	fraction=float(held)/period
 	var source:=plate_b if returning else plate_a
 	var target:=plate_a if returning else plate_b
+	depress(source,dt,on_origin or _on_plate(p,origin))
+	depress(target,dt,arrived)
 	source.material_override=mat(WHITE if on_origin else CYAN,true)
 	target.material_override=mat(WHITE if arrived else GOLD,true)
 	if on_origin and arrived and triple_lock and active.count(true)!=3: return

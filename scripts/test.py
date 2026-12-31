@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GODOT = os.environ.get("GODOT", "godot")
-SUITES = ["campaign", "faults", "controller", "menu", "progress", "walkthrough"]
+SUITES = ["campaign", "faults", "architecture", "machines", "atrium", "controller", "menu", "progress", "walkthrough"]
 
 
 def run(suite, folder):

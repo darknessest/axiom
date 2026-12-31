@@ -29,10 +29,10 @@ func _walk(x: float, z: float):
 	# A proportional stick lets the avatar brake near the goal instead of
 	# oscillating around it. Facing down the hall keeps carried cores aligned.
 	var target := Vector2(x, z)
-	for frame in 420:
+	for frame in 720:
 		var p: Vector3 = game.actor.position
 		var delta := target - Vector2(p.x, p.z)
-		if delta.length() < 0.08 or not game.running:
+		if delta.length() < 0.08 or not game.running or game.travelling:
 			game.hud._stick = Vector2.ZERO
 			return
 		game.hud._stick = delta.limit_length()
@@ -198,16 +198,39 @@ func _advanced():
 	if game.room.experiment.kind=="loft":
 		await _walk(1,-8)
 
+func _wing(n:int):
+	game.hud._accum=Vector2(game.actor.rotation.y,game.camera.rotation.x+.13)/game.hud.sensitivity
+	await physics_frame
+	var goal:Vector3=game.room.POINTS[n]
+	var side:=signf(goal.x)
+	if goal.y>1:
+		# Take the entire ramp and both landings without using levitation.
+		await _walk(side*12.7,21.5)
+		await _walk(side*12.7,-1.5)
+		await _walk(side*16.5,-1.5)
+		if game.actor.position.y<6.9: _fail("gallery not connected")
+		await _walk(side*18.,goal.z)
+	elif goal.z<0:
+		await _walk(5,6)
+		await _walk(5,-6)
+		if side!=0: await _walk(side*8.,goal.z)
+	elif side!=0:
+		await _walk(side*16.,22.5)
+	await _walk(goal.x,goal.z)
+	if not game.travelling or game.destination!=n*3: _fail("incorrect wing gate")
+	await _wait_until(func():return not game.travelling,"arrival timeout")
+
 func _run():
 	game = preload("res://game/main.tscn").instantiate()
 	root.add_child(game)
 	await physics_frame
-	game._menu_action("play" if game.index == 0 else "level0")
+	game._menu_action("play")
 	var first:=18 if "advanced" in OS.get_cmdline_user_args() else 0
 	if first: game._menu_action("level18")
 	for id in range(first,game.titles.size()):
-		if id>first:
-			game._menu_action("next")
+		if game.in_hall:
+			await _wing(floori(id/3.))
+		if game.in_hall or game.travelling: _fail("wing entry did not complete")
 		if game.index != id or not game.running or game.room.solved or game.room.locks.is_empty():
 			_fail("unexpected initial state for chamber %d" % (id + 1))
 			return
@@ -227,10 +250,14 @@ func _run():
 		if not game.room.solved or game.room.locks.values().has(false):
 			_fail("exit reached with an unresolved objective")
 			return
-		var expected:="end" if id==game.titles.size()-1 else "clear"
-		if game.running or not game.menu.visible or game.menu._mode!=expected or id not in game.completed:
-			_fail("did not transition through the exit")
+		if not game.running or not game.travelling or game.menu.visible or id not in game.completed:
+			_fail("exit failed to start the through ride")
 			return
-		print("Walked %02d  %s  %.2f s" % [id + 1, game.titles[id], (Engine.get_physics_frames()-started)/float(Engine.physics_ticks_per_second)])
+		var solved_frame:=Engine.get_physics_frames()
+		await _wait_until(func():return not game.travelling,"ride did not end")
+		if game.in_hall!=(id%3==2) or not game.camera.current or not game.hud.enabled:
+			_fail("wrong destination or disabled controls")
+			return
+		print("Walked %02d  %s  %.2f s" % [id + 1, game.titles[id], (solved_frame-started)/float(Engine.physics_ticks_per_second)])
 	print("Passed %d consecutive chamber exits." % (game.titles.size()-first))
 	quit()

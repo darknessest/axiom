@@ -20,6 +20,19 @@ static func draw(ink:Control, id:String, p:Vector2, color:Color, radius:float=16
 			ink.draw_arc(p+Vector2.DOWN*s,12*s,-PI*0.32,PI*1.32,32,color,w*1.25,true)
 			_path(ink,p,s,color,[0,-15,0,1],3)
 		"use": _path(ink,p,s,color,HAND,1.9)
+		"Lift":
+			_path(ink,p,s,color,[-13,3,0,-12,13,3,0,-2,-13,3])
+			_path(ink,p,s,color,[-9,9,0,5,9,9])
+		"Impulse":
+			for i in 6:
+				var d:=Vector2.from_angle(i*PI/3.)
+				ink.draw_line(p+d*4*s,p+d*15*s,color,w,true)
+				ink.draw_line(p+d*15*s,p+d.rotated(.41)*10*s,color,w,true)
+		"Drift":
+			for j in 3:
+				var at:=p+Vector2(8,j*9-9)*s
+				_path(ink,at,s,color,[-20,0,-4,0])
+				ink.draw_arc(at,3.2*s,0,TAU,18,color,w,true)
 		"jump":
 			for y in [-5,5]: _path(ink,p,s,color,[-12,y+5,0,y-5,12,y+5],3)
 		"hint":

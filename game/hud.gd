@@ -7,6 +7,7 @@ signal action(id: String)
 const Glyphs = preload("res://game/glyphs.gd")
 var can_use := false
 var carrying := false
+var throw_ready:=false
 var cue := ""
 var gauge_slot := -1
 var rebound := false
@@ -120,7 +121,7 @@ func _process(_delta: float) -> void:
 		return
 	# Compare the three-element arrays by value, so in-place mutations work too.
 	var meter := roundi(fraction*80) if rebound or gauge_slot!=-1 else 0
-	var state := [can_use, carrying, cue, hint, selected, touch, gauge_slot, rebound, meter, budget]
+	var state := [can_use, carrying, throw_ready, cue, hint, selected, touch, gauge_slot, rebound, meter, budget]
 	if state != _cached_state or laws != _cached_laws or active != _cached_active:
 		_cached_state = state
 		_cached_laws = laws.duplicate()
@@ -334,7 +335,7 @@ func _draw_touch() -> void:
 		var filled:bool = id in _held.values() or (id=="apply" and active[selected]) or (id=="use" and carrying)
 		_disc(p,radius,tint if filled else (Color("10131699") if small else PANEL))
 		if not small: _ring(p,radius,tint,2.4 if id=="apply" else 1.3)
-		Glyphs.draw(_ink,id,p,Color("101316") if filled else tint,12 if small else (19 if id=="apply" else 16))
+		Glyphs.draw(_ink,"Impulse" if id=="use" and throw_ready else id,p,Color("101316") if filled else tint,12 if small else (19 if id=="apply" else 16))
 
 func _draw_hud() -> void:
 	# No automatic text layer. Only explicit help temporarily opens a written tip.

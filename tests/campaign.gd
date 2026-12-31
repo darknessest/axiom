@@ -91,7 +91,7 @@ func run():
 		stand(SPAWN)
 		check(room.solved,"unresolved locks "+str(room.locks))
 		stand(SPAWN,50)
-		check(room.doors[1].position.x>2.5,"door did not open")
+		check(room.threshold.aperture>0.98,"door did not open")
 		print("%02d "%[id+1],room.locks)
 		room.free()
 	print("Campaign failures: ",errors)

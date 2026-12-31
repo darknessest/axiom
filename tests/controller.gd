@@ -66,9 +66,12 @@ func run():
 	hud._stick=Vector2.UP
 	await frames(55)
 	game._action("use")
-	await frames(180)
-	check(game.room.solved,"transmission race with collision and game speed")
-	check(not game.running and menu._mode=="clear","walk through the released exit")
+	for i in 200:
+		if game.travelling: break
+		await physics_frame
+	check(game.travelling and 16 in game.completed,"transmission race with collision and game speed")
+	await frames(165)
+	check(game.index==17 and game.running and not game.travelling and not menu.visible,"walk through the released exit")
 	# The law strip collapses empty slots while preserving their logical bindings.
 	for id in [0,2,16,22,25]:
 		game._menu_action("level%d" % id)

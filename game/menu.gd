@@ -5,6 +5,7 @@ extends CanvasLayer
 signal action(id: String)
 
 var completed: Array = []
+var in_hall:=false
 var sensitivity := 1.0
 
 const Glyphs := preload("res://game/glyphs.gd")
@@ -146,6 +147,8 @@ func _build_targets() -> void:
 		_target("restart", Rect2(o + Vector2(0, 303), Vector2(278, 47)))
 	_target("controls", Rect2(o + Vector2(0, 363), Vector2(55, 50)))
 	_target("music", Rect2(o + Vector2(62, 363), Vector2(55, 50)))
+	if not in_hall and _mode in ["pause","start"]:
+		_target("atrium",Rect2(o+Vector2(123,363),Vector2(155,50)))
 
 func _pages() -> int:
 	return ceili(_titles.size() / float(PAGE_SIZE))
@@ -378,10 +381,13 @@ func _render() -> void:
 		var id := _buttons[i]
 		if focused:
 			_draw.draw_rect(box, RED)
-		if id == "controls" or id == "music":
+		if id == "atrium":
+			_text("Atrium",p+Vector2(18,31),17,WHITE,_head)
+			_arrow(p+Vector2(126,25),1,WHITE)
+		elif id == "controls" or id == "music":
 			_utility(id, box.get_center(), WHITE if focused else MUTED)
 		else:
-			var label: String = {"play": "Resume" if _mode == "pause" else ("Continue" if _current else "Begin"),
+			var label: String = {"play": "Resume" if _mode == "pause" else ("Enter" if in_hall else "Continue"),
 				"level0": "Start over", "restart": "Restart", "next": "Next", "levels": "Chambers"}[id]
 			_text(label, p + Vector2(17, 32 if i == 0 else 30), 18, WHITE, _head)
 			if focused:

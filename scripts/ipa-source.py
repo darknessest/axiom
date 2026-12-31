@@ -24,13 +24,13 @@ def source(ipa: Path, repository: str, tag: str) -> dict:
         "size": ipa.stat().st_size,
         "sha256": hashlib.sha256(ipa.read_bytes()).hexdigest(),
         "minOSVersion": info["MinimumOSVersion"],
-        "localizedDescription": "Explore 30 chambers with symbol-based controls, color-coded powers and optional hints. Your discoveries are saved without a time score.",
+        "localizedDescription": "The Last Shift. Fly over the atrium, throw furniture and trace thirty missing workers through ten wings. Returning players can choose Atrium in the pause menu.",
     }
     app = {
         "name": info["CFBundleDisplayName"],
         "bundleIdentifier": info["CFBundleIdentifier"],
         "developerName": repository.split("/")[0],
-        "localizedDescription": "Rewrite the laws of physics to escape a brutalist research complex in this first-person puzzle game.",
+        "localizedDescription": "Rewrite the laws of physics and explore a research complex where thirty workers disappeared.",
         "category": "games",
         "iconURL": icon,
         "tintColor": "#ED4935",

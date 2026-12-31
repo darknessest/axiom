@@ -30,7 +30,7 @@ done
 xcodebuild -version
 xcodebuild -project Axiom.xcodeproj -scheme Axiom -configuration Release \
   -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$work/DerivedData" \
-  ARCHS=arm64 MARKETING_VERSION="0.2.${GITHUB_RUN_NUMBER:-0}" CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER:-1}" \
+  ARCHS=arm64 MARKETING_VERSION="0.3.${GITHUB_RUN_NUMBER:-0}" CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER:-1}" \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
   CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" build
 

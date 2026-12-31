@@ -28,7 +28,7 @@ def package(base, pack, number):
                 data = pack.read_bytes()
             if entry.filename == "Payload/Axiom.app/Info.plist":
                 info = plistlib.loads(data)
-                info["CFBundleShortVersionString"] = f"0.2.{number}"
+                info["CFBundleShortVersionString"] = f"0.3.{number}"
                 info["CFBundleVersion"] = str(number)
                 data = plistlib.dumps(info, fmt=plistlib.FMT_BINARY)
             dst.writestr(entry, data)
