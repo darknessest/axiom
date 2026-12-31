@@ -2,6 +2,13 @@ extends "res://game/fixtures.gd"
 
 signal feedback(text:String)
 signal latched
+signal stage_changed
+signal impact
+const Experiment = preload("res://game/experiment.gd")
+var experiment
+var stage:=0
+var budget:=1
+var transfer:=0.0
 const Catalog = preload("res://game/catalog.gd")
 var index:int
 var parts:Array
@@ -46,6 +53,7 @@ var end_z := -7.0
 
 func build(id:int) -> void:
 	index = id
+	budget=1 if id<15 else (3 if id>=28 else 2)
 	if id==17: ledge=Vector3(-1,3,-7.8)
 	parts = Catalog.ROOMS[id][4]
 	laws = Catalog.ROOMS[id][3]
@@ -57,6 +65,10 @@ func build(id:int) -> void:
 	solid(Vector3(0,-0.5,0),Vector3(18,1,26))
 	solid(Vector3(0,8.5,0),Vector3(18,1,26))
 	_exit_hall()
+	if id>=18:
+		for part in parts: locks[part]=false
+		_load_experiment()
+		return
 	for part in parts:
 		locks[part] = false
 		match part:
@@ -83,6 +95,27 @@ func build(id:int) -> void:
 				solid(Vector3(0,1.6,-4),Vector3(18,3.2,1.1))
 				sign3("↑   CLEARANCE     03.2",Vector3(0,2,-3.43))
 			"veil","nearveil": _veil()
+	_sync()
+
+func _load_experiment()->void:
+	var reserve:=0.0
+	if experiment:
+		reserve=experiment.reserve
+		remove_child(experiment)
+		experiment.queue_free()
+	active.fill(false)
+	experiment=Experiment.new()
+	add_child(experiment)
+	experiment.build(parts[stage],active,reserve)
+	experiment.impact.connect(impact.emit)
+	experiment.has_relay=stage+1<parts.size()
+	if experiment.has_relay:
+		if experiment.orb: experiment.hint+=" A higher capture gives your echo longer."
+		if experiment.platform: experiment.hint+=" A wider loop gives your echo longer."
+	if stage>0 and experiment.ghost:
+		experiment.hint+=" Your last trial banked %.1f extra seconds." % (experiment.reserve*0.75)
+	experiment.message.connect(feedback.emit)
+	laws=experiment.laws
 	_sync()
 
 func _exit_hall() -> void:
@@ -200,11 +233,11 @@ func _veil() -> void:
 	sign3("PHASE  /  0",Vector3(0,-1,0.06),0.006,WHITE,glass)
 
 func apply(slot:int) -> void:
-	if laws[slot].is_empty(): return
+	if laws[slot].is_empty() or transfer>0: return
 	var enable := not bool(active[slot])
 	if enable:
-		if index<15: active.fill(false)
-		elif active.count(true)>=2:
+		if budget==1: active.fill(false)
+		elif active.count(true)>=budget:
 			feedback.emit("Two laws active  /  release one first")
 			return
 	active[slot] = enable
@@ -212,6 +245,7 @@ func apply(slot:int) -> void:
 	_sync()
 
 func _sync() -> void:
+	if experiment: experiment.sync()
 	var shell := get_child(0)
 	if shell.has_method("set_law"): shell.set_law(laws[2] if active[2] else "")
 	if veil:
@@ -226,7 +260,12 @@ func _flat(a:Vector3,b:Vector3) -> float:
 	return Vector2(a.x-b.x,a.z-b.z).length()
 
 func use_at(p:Vector3) -> void:
+	if solved: return
+	if experiment:
+		experiment.use_at(p)
+		return
 	if cube:
+		if locks.get("lift",false): return
 		if carrying: carrying=false
 		elif p.distance_to(cube.position)<3.6:
 			if "lift" in parts and active[1]: apply(1)
@@ -243,8 +282,11 @@ func use_at(p:Vector3) -> void:
 		wave.show()
 
 func prompt(p:Vector3) -> String:
-	if solved: return "Proceed to the illuminated exit"
-	if cube:
+	if solved:
+		if active[0] and laws[0]=="Reverse g": return "Release Reverse g to descend"
+		return "Proceed to the illuminated exit"
+	if experiment: return experiment.prompt
+	if cube and not locks.get("lift",false):
 		if carrying: return "Use  /  release core"
 		if p.distance_to(cube.position)<3.6: return "Use  /  take core"
 	if dial and _flat(p,dial.position)<3: return "Use  /  cable %d m    •    probe %d m" % [lengths[setting],int(probe)]
@@ -259,9 +301,26 @@ func prompt(p:Vector3) -> String:
 
 func tick(dt:float,p:Vector3,forward:Vector3) -> void:
 	if solved:
+		if experiment and experiment.platform:
+			experiment.platform.position.y=move_toward(experiment.platform.position.y,0.0,dt*4.5)
 		for door in doors:
 			door.position.x=move_toward(door.position.x,signf(door.position.x)*2.56,dt*3)
 		return
+	if experiment:
+		if transfer>0:
+			transfer=maxf(0,transfer-dt)
+			if transfer==0:
+				stage+=1
+				_load_experiment()
+				stage_changed.emit()
+			return
+		experiment.step(dt,p)
+		if not experiment.complete: return
+		locks[parts[stage]]=true
+		if stage+1<parts.size():
+			transfer=1.0
+			feedback.emit("Stage secured  /  changing laws")
+			return
 	if carriage: _drive(dt)
 	if cube: _carry(dt,p,forward)
 	if "ledge" in parts and absf(p.y-ledge.y)<0.2 and _flat(p,ledge)<1.6:
@@ -314,6 +373,7 @@ func _drive(dt:float) -> void:
 		locks[key]=true
 		carriage.position.z=dock
 		speed=0
+		impact.emit()
 		feedback.emit("Carriage docked")
 	elif carriage.position.z < -7.65:
 		speed=0
@@ -335,6 +395,7 @@ func _carry(dt:float,p:Vector3,forward:Vector3) -> void:
 		if _flat(cube.position,home)<1.3 and cube.position.y>home.y-0.1:
 			locks.lift=true
 			cube.position=home
+			impact.emit()
 			feedback.emit("Core seated")
 		return
 	if active[1]:

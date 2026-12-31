@@ -6,6 +6,9 @@ signal action(id: String)
 
 var title := ""
 var goal := ""
+var gauge := ""
+var fraction := 0.0
+var budget := 1
 var prompt := ""
 var hint := ""
 var laws: Array = ["", "", ""]
@@ -119,7 +122,7 @@ func _process(_delta: float) -> void:
 	if not enabled:
 		return
 	# Compare the three-element arrays by value, so in-place mutations work too.
-	var state := [title, goal, prompt, hint, selected, touch, _using_pad]
+	var state := [title, goal, prompt, hint, selected, touch, _using_pad, gauge, roundi(fraction*80), budget]
 	if state != _cached_state or laws != _cached_laws or active != _cached_active:
 		_cached_state = state
 		_cached_laws = laws.duplicate()
@@ -371,6 +374,16 @@ func _draw_hud() -> void:
 	_ink.draw_rect(Rect2(24, 23, 4, 40), SIGNAL)
 	_label(title.to_upper(), Vector2(41, 37), 15, WHITE, false, true, room_width, true)
 	_label(goal, Vector2(41, 61), 17, WHITE, false, false, room_width, true)
+	if budget>1:
+		var b:=Vector2(_bounds.x/2,_bounds.y-91)
+		if _bounds.x/_bounds.y<1.65: b+=Vector2(-63,-14)
+		_ink.draw_rect(Rect2(b-Vector2(70,11),Vector2(140,22)),PANEL)
+		_label("LAWS   %d / %d" % [active.count(true),budget],b+Vector2(0,5),12,WHITE,true,true)
+	if not gauge.is_empty() and hint.is_empty():
+		var origin:=Vector2(24,78)
+		_ink.draw_rect(Rect2(origin,Vector2(291,36)),PANEL)
+		_label(gauge,origin+Vector2(11,21),14,WHITE,false,false,270)
+		_ink.draw_rect(Rect2(origin+Vector2(0,33),Vector2(291*clampf(fraction,0,1),3)),SIGNAL)
 	if not hint.is_empty():
 		var length := minf(_font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 4, room_width)
 		var lines := _font.get_multiline_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, length, 16)

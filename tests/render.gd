@@ -10,10 +10,11 @@ func run():
 	game._load(0)
 	game._pause("start")
 	await capture("menu")
-	for index in [0,2,4,8,9,10,12,16,17]:
+	for index in [0,16,18,19,20,21,22,23,24,25,26,27,28,29]:
 		game._load(index)
 		game._resume()
 		if index>8: game.room.apply(2)
+		if index>=24 and index<=26: game.room.apply(1)
 		for f in 3: await physics_frame
 		await capture(str(index))
 	game.music.stop()

@@ -2,10 +2,14 @@ extends Node3D
 ## Static chamber shell. A single opaque mesh combines stone, fixtures and glass.
 ## Lighting of the shell is analytic, so only interactive objects need real lights.
 
-const WINGS := ["IMPULSE", "INVERSION", "RESONANCE", "MEASURE", "RADIANCE", "SYNTHESIS"]
-const DAYLIGHT := ["fff5dc", "85cdff", "91ebdd", "cfbeff", "ffca78", "ff6758"]
-const STONE := ["99968e", "61788d", "527971", "746e87", "ab906c", "705458"]
-const PENNANT := ["c41f29", "ad2738", "a71e25", "a42139", "b62212", "f52b28"]
+const WINGS := ["IMPULSE", "INVERSION", "RESONANCE", "MEASURE", "RADIANCE",
+	"SYNTHESIS", "HOLONOMY", "RESONATORS", "CAUSALITY", "PARADOX"]
+const DAYLIGHT := ["fff5dc", "85cdff", "91ebdd", "cfbeff", "ffca78",
+	"ff6758", "d3ff9e", "ff8bc9", "8caeff", "f1fcff"]
+const STONE := ["99968e", "61788d", "527971", "746e87", "ab906c",
+	"705458", "708561", "775875", "424d6a", "adb1b7"]
+const PENNANT := ["c41f29", "ad2738", "a71e25", "a42139", "b62212",
+	"f52b28", "8c2c14", "f3554a", "f49e30", "1c1c24"]
 
 const CONCRETE := 1
 const FLOOR := 2
@@ -131,6 +135,23 @@ void fragment() {
         vec3 tint = mix(vec3(1.48,0.69,0.55),vec3(0.52,0.92,1.76),shift);
         float strength = smoothstep(0.04,0.82,length(out_color));
         out_color *= mix(vec3(1.0), tint, strength);
+    } else if (axiom == 4) {
+        // A climbing contour wraps around the shaft. Tick marks are one metre apart.
+        float wall = smoothstep(0.02, 0.6, world.y);
+        float tick = band(fract(world.y + 0.5)-0.5, 0.008, 0.03);
+        float lift = band(fract(0.125*world.y - 0.17*TIME)-0.5, 0.01, 0.10);
+        out_color *= vec3(0.87,1.05,0.94);
+        out_color += wall * (0.18*tick + 0.25*lift) * vec3(0.65,1.0,0.54);
+    } else if (axiom == 5) {
+        // Colour leaves the architecture while the puzzle apparatus stays vivid.
+        float mono = dot(out_color,vec3(0.299,0.587,0.114));
+        out_color = mix(out_color,vec3(0.68,0.91,1.09)*mono,0.91);
+    } else if (axiom == 6) {
+        // Two afterimages follow each passing band of light.
+        float phase = fract(world.z * 0.047 + TIME * 0.19);
+        float echo = band(phase-0.65,0.008,0.072) + 0.52*band(phase-0.47,0.006,0.058)
+                   + 0.27*band(phase-0.29,0.004,0.048);
+        out_color += echo * vec3(0.22,0.13,0.04);
     }
     ALBEDO = OUTPUT_IS_SRGB ? out_color : pow(max(out_color, vec3(0.0)), vec3(2.2));
 }
@@ -174,7 +195,7 @@ func _finish(room: int) -> void:
 	add_child(shell)
 
 func set_law(law: String) -> void:
-	var mode := maxi(0, ["", "Max norm", "π → 2", "Slow light"].find(law))
+	var mode := maxi(0, ["", "Max norm", "π → 2", "Slow light", "Area lift", "Stasis", "Time slip"].find(law))
 	_material.set_shader_parameter("axiom", mode)
 
 func _illumination() -> void:
@@ -241,10 +262,13 @@ func _galleries(chapter: int, room: int) -> void:
 		for i in range(4):
 			var z := -9.75+6.5*i
 			_box(Vector3(x-side*0.12,4.59,z),Vector3(0.05,0.048,4.1),_light)
-			for pane in range(-2,3):
-				_box(Vector3(x+side*0.24,7.9,z+pane),Vector3(0.31,5.66,0.088),_steel)
-			for j in range(2 + chapter%3):
-				_box(Vector3(x+side*0.046,6.13+1.13*j,z),Vector3(0.18,0.089,5.83),_steel)
+			if chapter < 6:
+				for pane in range(-2,3):
+					_box(Vector3(x+side*0.24,7.9,z+pane),Vector3(0.31,5.66,0.088),_steel)
+				for j in range(2 + chapter%3):
+					_box(Vector3(x+side*0.046,6.13+1.13*j,z),Vector3(0.18,0.089,5.83),_steel)
+			else:
+				_shutters(x, z, side, chapter, room)
 			if i == 1 or i == 3:
 				_legend("%02d" % (chapter*3+room+1), Vector3(x-side*0.01,2.65,z),side,0.019)
 				_legend(WINGS[chapter], Vector3(x-side*0.01,1.43,z),side,0.0034)
@@ -281,6 +305,52 @@ func _panel(x: float, z: float, side: int, chapter: int, room: int) -> void:
 			for j in range(7):
 				var w := 2.26+0.75*cos(j*PI/3.0)
 				_box(Vector3(x-side*0.12,1.0+j*0.41,z),Vector3(0.12,0.33,w),_flag)
+		6:
+			# Nested rectangles rise in steps, as if a flight of stairs were folded flat.
+			for j in range(4):
+				var w := 4.28 - 0.79*j
+				var h := 2.92 - 0.62*j
+				var c := _light if j == room else _stone
+				for s in [-1,1]:
+					_box(Vector3(x-side*0.089,2.25+s*h/2,z),Vector3(0.08,0.07,w),c)
+					_box(Vector3(x-side*0.089,2.25,z+s*w/2),Vector3(0.08,h+0.07,0.07),c)
+		7:
+			# A broken parabola between two bronze stops.
+			for j in range(-10,11):
+				var t := j/10.0
+				var y := 0.97 + (2.12+0.24*room)*(1.0-t*t)
+				_box(Vector3(x-side*0.11,y,z+j*0.20),Vector3(0.12,0.12,0.12),_light)
+			for s in [-1,1]:
+				_box(Vector3(x-side*0.11,0.78,z+s*1.98),Vector3(0.13,0.14,0.65),_flag)
+		8:
+			for j in range(7):
+				var t := j/6.0
+				var y := 2.25+0.62*sin(t*PI*(room+1))
+				_box(Vector3(x-side*0.11,y,z+side*(1.9-t*3.8)),Vector3(0.12,1.79,0.30),_flag.darkened(0.87*t))
+		9:
+			# Offset positive and negative halves of a staircase.
+			for j in range(10):
+				var t := j/9.0
+				var h := 0.21+2.32*t
+				var y := 0.58+h/2 if j%2 else 3.92-h/2
+				_box(Vector3(x-side*0.11,y,z+side*(t-0.5)*4.24),Vector3(0.13,h,0.36),_light)
+
+func _shutters(x: float, z: float, side: int, chapter: int, room: int) -> void:
+	# Match the form of each new roof with a different cut through the daylight.
+	match chapter:
+		6:
+			for j in range(-2,3):
+				var h := 2.2+0.69*j*side
+				_box(Vector3(x+side*0.24,5.15+h/2,z+j*1.02),Vector3(0.42,h,1.04),_steel)
+		7:
+			for j in range(-3,4):
+				_box(Vector3(x+side*0.31,7.86,z+j*0.79),Vector3(0.57,5.73,0.58),_steel)
+		8:
+			for j in range(5):
+				_box(Vector3(x+side*0.31,5.65+0.94*j,z),Vector3(0.61,0.76,5.65),_steel)
+		9:
+			var y := 7.12+room*0.65
+			_box(Vector3(x+side*0.33,y,z),Vector3(0.58,2.34,5.6),_ink)
 
 func _legend(s: String, p: Vector3, side: int, scale_px: float) -> void:
 	var label := Label3D.new()
@@ -302,6 +372,9 @@ func _roof(chapter: int, room: int) -> void:
 		_box(Vector3(6.29*s,9.39,0),Vector3(0.21,0.1,26),_light)
 	for i in range(-3,4):
 		_box(Vector3(0,13,i*3.67),Vector3(18,2,0.44),_steel)
+	if chapter >= 6:
+		_upper_hall(chapter, room)
+		return
 	var count := 5 + room * 2
 	for i in range(count):
 		var z := -9.2 + i * 18.4 / (count-1)
@@ -321,10 +394,57 @@ func _roof(chapter: int, room: int) -> void:
 		_box(Vector3(x,(12.6+bottom)/2.0,z),Vector3(w,12.6-bottom,1.47),_stone.darkened(0.49),CONCRETE)
 		_box(Vector3(x,bottom-0.04,z),Vector3(w*0.9,0.08,0.16),_light)
 
-func _box(p: Vector3, size: Vector3, color: Color, type: int = METAL) -> void:
+func _upper_hall(chapter: int, room: int) -> void:
+	match chapter:
+		6:
+			# A stack of rotating square openings over two light wells.
+			for well in [-5.6,5.6]:
+				for j in range(5):
+					var yaw := (j-2)*(0.12+0.05*room)
+					var y := 8.44+j*0.75
+					var extent := 3.83-j*0.44
+					var centre := Vector3(0,y,well)
+					for i in range(4):
+						var turn := yaw+i*PI/2
+						var p := centre + Vector3(0.41,0,extent).rotated(Vector3.UP,turn)
+						_box(p,Vector3(extent*2,0.61,0.82),_stone.darkened(0.34),CONCRETE,turn)
+						_box(p-Vector3.UP*0.34,Vector3(extent*1.92,0.045,0.085),_light,METAL,turn)
+		7:
+			# Paired pistons, with a bright gap between each pair of heavy plates.
+			for j in range(5):
+				for s in [-1,1]:
+					var x := 2.83*float(s)
+					var z := -8.7+j*4.35
+					var y: float = 9.16+0.72*cos(j*PI*(room+1)*0.5)*s
+					_box(Vector3(x,(12.6+y)/2,z), Vector3(1.33,12.6-y,1.33),_ink)
+					for i in range(3):
+						_box(Vector3(x,y+i*0.56,z), Vector3(3.64,0.38,3.54),_stone.darkened(0.24),CONCRETE)
+						_box(Vector3(x,y+i*0.56+0.28,z), Vector3(3.52,0.18,3.43),_light)
+					_box(Vector3(x,y-0.21,z),Vector3(1.43,0.04,1.43),_flag)
+		8:
+			# One stepped profile is repeated in decreasing brightness behind itself.
+			for j in range(-3,4):
+				var y := 9.02+0.71*sin(j*PI/(2+room))
+				for i in range(3):
+					var z := j*3.14+i*0.59
+					_box(Vector3(0,(12.8+y)/2,z), Vector3(10.47,12.8-y,0.41),_steel,CONCRETE)
+					_box(Vector3(0,y-0.046,z), Vector3(9.92,0.086,0.34),_flag.darkened(i*0.38))
+		9:
+			# Fractured lintels hung at competing angles over the same axial hall.
+			for j in range(-4,5):
+				var turn := (0.30+0.09*room)*(1 if j%2 else -1)
+				var h := 8.22+(j%2+1)*0.79
+				var p := Vector3(1.16*sin(j*2.0),h,j*2.33)
+				_box(p+Vector3.UP*1.54,Vector3(10.5,3.08,1.04),_ink,METAL,turn)
+				_box(p-Vector3.UP*0.061,Vector3(10.35,0.11,0.79),_light,METAL,turn)
+
+func _box(p: Vector3, size: Vector3, color: Color, type: int = METAL, yaw: float = 0.0) -> void:
 	var x := Vector3.RIGHT * size.x * 0.5
 	var y := Vector3.UP * size.y * 0.5
 	var z := Vector3.BACK * size.z * 0.5
+	if yaw != 0.0:
+		x = x.rotated(Vector3.UP, yaw)
+		z = z.rotated(Vector3.UP, yaw)
 	var contrast := 0.36 if type == CONCRETE else 0.08
 	_mesh.set_uv2(Vector2(type,0))
 	for s in [-1,1]:
@@ -342,6 +462,9 @@ func _quad(p: Vector3, h: Vector3, v: Vector3, color: Color) -> void:
 	var w := a.y if v.y else a.z
 	var size := Vector2(h.x+h.z,v.y+v.z)*2.0
 	var uv := Vector2(u,w)
+	if h.x and h.z:
+		size = Vector2(h.length(),v.length())*2.0
+		uv = Vector2(a.dot(h.normalized()),a.dot(v.normalized()))
 	_vertex(a,uv)
 	_vertex(b,uv+Vector2(size.x,0))
 	_vertex(c,uv+size)

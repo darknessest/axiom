@@ -2,7 +2,7 @@ extends RefCounted
 
 # Name, task, hint, laws (self, object, world), apparatus, archive inscription.
 # The inscriptions are also cue points for a future narration track.
-const CHAPTERS = ["Impulse", "Inversion", "Resonance", "Measure", "Radiance", "Synthesis"]
+const CHAPTERS = ["Impulse", "Inversion", "Resonance", "Measure", "Radiance", "Synthesis", "Holonomy", "Resonators", "Causality", "Paradox"]
 const ROOMS = [
 	["Internal Affairs", "Send the spring carriage to the red stop.",
 	"Apply removes the rear force. Both pistons share a frame, so the remaining force drives it forward.",
@@ -58,4 +58,44 @@ const ROOMS = [
 	["Necessary Truth", "Dock, calibrate, then take the upper contact.",
 	"Brake at the stripes. Set the cable to four times the probe radius and change π. Jump to the contact while the ring still touches the probe.",
 	["Low g","k = −1","π → 2"], ["brake","ring","ledge"], "ONE ASSUMPTION REMAINS. YOU."],
+	["Enclosed Work", "Close a wide loop on the brass pad. Ride the lift.",
+	"Apply Area lift on the brass pad. Walk around the entire gold circle and return to the pad. Stay there as the field lifts you.",
+	["","","Area lift"], ["orbit"], "WE MADE AN ELEVATOR OUT OF A FOOTPRINT."],
+	["Wrong Way Up", "Pass through glass on a counterclockwise circuit.",
+	"Activate both Phase and Area lift. Start on brass and strafe RIGHT first while facing the exit. Circle back through the glass and stand still on the pad.",
+	["Phase","","Area lift"], ["counter"], "THE RETURN JOURNEY HAD A DIFFERENT LENGTH."],
+	["Double Winding", "Close opposite loops, then reach the ceiling.",
+	"Face the exit from brass. Circle left first, then right. Ride to the red band before reversing gravity to touch the upper contact.",
+	["Reverse g","","Area lift"], ["double"], "WE ARRIVED TWICE AT THE SAME PLACE."],
+	["Overunity", "Use the launcher. Bounce the core into the red band.",
+	"Approach the striped console. Use it to release the core. Gain makes each rebound faster than the preceding impact.",
+	["","Gain",""], ["bounce"], "THE METER RAN BACKWARDS."],
+	["Suspension", "Freeze the core in red and step on the far switch.",
+	"Launch with Gain. Apply Stasis while the core passes through the red band. Release Gain, keep Stasis, then Phase through the veil to the gold switch.",
+	["Phase","Gain","Stasis"], ["freeze"], "THE HAMMER NEVER FINISHED FALLING."],
+	["Inverted Pendulum", "Hold the core in red as you touch the ceiling switch.",
+	"Freeze the core inside red, then turn Gain off. Move under the gold marker and reverse gravity while Stasis holds the core.",
+	["Reverse g","Gain","Stasis"], ["pendulum"], "THE OBSERVER REPLACED THE WEIGHT."],
+	["Second Witness", "Leave your echo on A while you stand on B.",
+	"Stand on A and apply Echo. Let it record a few seconds of stillness, then run to B before your delayed copy leaves A.",
+	["","Echo",""], ["echo"], "THE WITNESS IS FOUR SECONDS LATE."],
+	["Borrowed Time", "Outrun your echo through the glass.",
+	"Record on A with Echo. Activate Time slip to stretch the delay. Near the glass, release Time slip, switch to Phase and cross. Swap back if needed.",
+	["Phase","Echo","Time slip"], ["slip"], "ONE SECOND WAS BORROWED FROM THE FUTURE."],
+	["Future Tense", "Leave your echo on A and land on the high B pad.",
+	"Fill the echo buffer on A. Use Time slip to approach B. Switch from Time slip to Low g before jumping. Restore normal gravity above B to land quickly.",
+	["Low g","Echo","Time slip"], ["loft"], "THE FOOTPRINT LANDED BEFORE WE DID."],
+	["Zero Sum", "Complete the reverse circuit, then pass the echo test.",
+	"Make a counterclockwise circuit through glass. After the transfer, combine Echo, Time slip and Low g to reach the high relay.",
+	["Phase","","Area lift"], ["counter","loft"], "THE STUDIES WERE NEVER SEPARATE."],
+	["Backscatter", "Capture a rebound, then reverse the echo relay.",
+	"Freeze the rebound, keep it suspended and take the ceiling switch. In the next phase leave your echo on A and cross the glass twice, reversing the plates.",
+	["Reverse g","Gain","Stasis"], ["pendulum","return"], "WE SAW YOU LEAVING FROM BOTH SIDES."],
+	["Last Postulate", "Complete three linked trials with changing laws.",
+	"Trace two opposite circuits, then reverse gravity at the lift apex. Capture a rebound with Stasis and Phase to the switch. Finish the two-way relay with three concurrent laws.",
+	["Reverse g","","Area lift"], ["double","freeze","return"], "YOU ARE THE ONLY CONSTANT."],
 ]
+
+# A mastery mark requires a hint-free clear within the room's target time.
+const PAR = [11,11,19,12,16,19,16,21,24,8,11,19,8,10,14,12,9,24,
+	15,16,24,12,18,19,14,16,19,33,40,65]

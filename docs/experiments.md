@@ -14,21 +14,25 @@
 
 **Synthesis** authorizes two laws simultaneously. *Superposition* needs intersecting fields at ceiling height. *Transmission* asks you to beat a wave through glass. *Necessary Truth* combines a persistent mechanical latch, a live geometric constraint and a jump. The clue above each exit doubles as a future narration cue.
 
+**Holonomy** converts the signed area of a walk into lift. The game sums half the cross product of each pair of successive displacements from the brass pad. In *Enclosed Work*, a loop enclosing 32 square metres in either direction powers the field. *Wrong Way Up* requires a counterclockwise circuit through glass. *Double Winding* takes two opposite loops followed by a gravity reversal.
+
+**Resonators** changes the ratio of rebound speed to impact speed from 0.74 to 1.34. In *Overunity*, three amplified impacts reach the capture band. In *Suspension*, freeze the core between 4.5 and 5.7 metres, release Gain and phase through the barrier. *Inverted Pendulum* puts the second contact on the ceiling. Stasis holds velocity as well as position. An overload resets the launcher.
+
+**Causality** asks a delayed recording to occupy A while you reach B. *Second Witness* gives you four seconds. *Borrowed Time* shortens the delay and puts glass in the way. Time slip runs the recording clock at one quarter speed, but you need to release it briefly to phase through the glass. *Future Tense* requires a mid-run swap to low gravity and a landing on a raised platform.
+
+**Paradox** transfers energy between trials. In *Zero Sum*, the area of your circuit determines how long your echo can hold A. In *Backscatter*, the height of your frozen core banks time for a two-way relay. *Last Postulate* combines opposite circuits, a captured rebound and the relay. Each trial changes the available laws. The relay requires all three simultaneously when both plates engage. A restart resets the entire chain.
+
 ## Further experiments for playtesting
 
 These designs are not enabled in the current campaign. Each uses one selection at a time with the same three scopes.
 
 | Scope | Rule | Puzzle and consequence |
 |---|---|---|
-| Self | Turns do not commute | Each step adds height proportional to the signed area swept from the origin. Walk a square to rise, then reverse the winding to return. A narrow corridor forces a figure eight. |
 | Self | Personal time advances only while moving | Walk to charge a jump, then stop in midair to let an independent platform catch up. Waiting also suspends your oxygen clock. |
 | Self | Friction redirects momentum | Stepping on a brass tile rotates velocity by 90 degrees without changing its magnitude. Choose the entry speed and approach angle to round a blind corner. |
 | Object | Inertial mass and gravitational mass have opposite signs | A core accelerates opposite a push but still attracts an ordinary pendulum. Use the resulting runaway pair to pull a counterweight uphill. |
-| Object | Restitution exceeds one | A core gains speed on each bounce until it breaks a ceiling seal. Restore ordinary restitution before it reaches the fragile glass above. |
 | Object | Rotation is conserved across copies | A linked rotor must wind while the other unwinds. Lock the first rotor on a detent, then release the law to finish the second independently. |
 | World | Propagation depends on direction | A signal is fast eastbound and slow westbound. Rotate a delay line until two separated receivers fire together. |
 | World | Parallel transport depends on the route | Carry a gyroscope around a curved triangular path. Its axis comes back turned despite no local torque. Choose a loop whose area unlocks the door. |
 | World | Events are sampled in discrete ticks | An aperture and a shutter only update at integer ticks. Shift the sample interval to find a moment when both are open. |
 | World | Contradictions can remain local | A relay has separate evidence for open and closed. Route both to power a contradictory lock without allowing the contradiction to open every other gate. |
-
-The most promising next chapter is the signed-area elevator. Its first lesson needs only a square painted on the floor, a height gauge and a balcony overhead. The second asks for two equal-length paths with different enclosed areas. In the third, reversing a loop brings the player back down while a dropped weight stays on the balcony.

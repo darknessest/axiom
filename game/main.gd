@@ -7,9 +7,15 @@ var room
 var actor := CharacterBody3D.new()
 var camera := Camera3D.new()
 var music := AudioStreamPlayer.new()
+var effects := {}
+var profile := "user://axiom.cfg"
 var config := ConfigFile.new()
 var index := 0
 var completed:Array = []
+var mastered:Array = []
+var best_times:Dictionary = {}
+var used_hint:=false
+var last_room:int=Data.ROOMS.size()-1
 var running := false
 var titles := []
 var jump_buffer := 0.0
@@ -20,9 +26,14 @@ var quiet := false
 signal narration_cue(chamber:int, inscription:String)
 
 func _ready() -> void:
-	config.load("user://axiom.cfg")
-	index = clampi(config.get_value("game","resume",0),0,17)
+	if OS.has_feature("editor") and OS.has_environment("AXIOM_TEST_PROFILE"):
+		profile=OS.get_environment("AXIOM_TEST_PROFILE")
+	config.load(profile)
+	index = clampi(config.get_value("game","resume",0),0,last_room)
 	completed = config.get_value("game","completed",[])
+	mastered = config.get_value("game","mastered",[])
+	best_times = config.get_value("game","best_times",{})
+	hud.sensitivity = clampf(config.get_value("game","sensitivity",1.0),0.4,2.0)
 	quiet = config.get_value("game","quiet",false)
 	for data in Data.ROOMS: titles.append(data[0])
 	var collision := CollisionShape3D.new()
@@ -44,6 +55,13 @@ func _ready() -> void:
 	menu.action.connect(_menu_action)
 	get_viewport().size_changed.connect(_resize)
 	_resize()
+	if DisplayServer.get_name()!="headless":
+		for cue in ["actuate","impact","interlock"]:
+			var fx:=AudioStreamPlayer.new()
+			fx.stream=load("res://game/"+cue+".wav")
+			fx.volume_db=-6
+			add_child(fx)
+			effects[cue]=fx
 	music.stream=preload("res://game/resonance.ogg")
 	music.volume_db=-9
 	add_child(music)
@@ -51,11 +69,19 @@ func _ready() -> void:
 	_load(index)
 	_pause("start")
 
+func _play(cue:String,pitch:float=1.0)->void:
+	if effects.has(cue):
+		effects[cue].pitch_scale=pitch
+		effects[cue].play()
+
 func _save() -> void:
 	config.set_value("game","resume",index)
 	config.set_value("game","completed",completed)
 	config.set_value("game","quiet",quiet)
-	config.save("user://axiom.cfg")
+	config.set_value("game","sensitivity",hud.sensitivity)
+	config.set_value("game","mastered",mastered)
+	config.set_value("game","best_times",best_times)
+	config.save(profile)
 
 func _load(id:int) -> void:
 	if room:
@@ -67,6 +93,16 @@ func _load(id:int) -> void:
 	room.build(id)
 	room.feedback.connect(_toast)
 	room.latched.connect(_unlock)
+	room.stage_changed.connect(_enter_stage)
+	room.impact.connect(_play.bind("impact"))
+	elapsed=0
+	used_hint=false
+	_enter_stage()
+	_save()
+
+func _enter_stage() -> void:
+	var id:=index
+	remaining=0
 	actor.position=Vector3(0,0.02,10)
 	actor.velocity=Vector3.ZERO
 	actor.rotation=Vector3.ZERO
@@ -78,19 +114,29 @@ func _load(id:int) -> void:
 	camera.fov=73
 	hud.title="%02d     /     %s     •     %s" % [id+1,Data.CHAPTERS[floori(id/3.0)],titles[id]]
 	hud.goal=Data.ROOMS[id][1]
+	hud.gauge=""
+	hud.fraction=0.0
+	hud.budget=mini(room.budget,3-room.laws.count(""))
+	if room.experiment:
+		hud.goal=room.experiment.objective
+		if room.stage>0:
+			_play("interlock",1.24)
+			if room.experiment.ghost:
+				_toast("Echo reserve   +%.1f s" % (room.experiment.reserve*0.75))
+		if room.parts.size()>1:
+			hud.title+="    /    %d OF %d" % [room.stage+1,room.parts.size()]
 	hud.laws=room.laws
 	hud.active=room.active
 	hud.hint=""
 	hud.prompt=""
 	hud.selected=1 if room.laws[1]!="" else (2 if room.laws[2]!="" else 0)
-	remaining=0
 	jump_buffer=0
-	elapsed=0
-	_save()
 
 func _unlock() -> void:
+	_play("interlock")
 	hud.goal="Exit through the illuminated doors."
 	hud.hint=""
+	hud.gauge=""
 	narration_cue.emit(index,Data.ROOMS[index][5])
 	_toast("Interlock released")
 
@@ -99,6 +145,10 @@ func _pause(mode:String) -> void:
 	hud.enabled=false
 	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	menu.completed=completed
+	menu.mastered=mastered
+	menu.best_times=best_times
+	menu.last_time=elapsed
+	menu.sensitivity=hud.sensitivity
 	menu.show_menu(mode,index,completed.size(),titles,not quiet)
 
 func _resume() -> void:
@@ -112,11 +162,14 @@ func _menu_action(id:String) -> void:
 	match id:
 		"play": _resume()
 		"next":
-			_load((index+1)%18)
+			_load((index+1)%Data.ROOMS.size())
 			_resume()
 		"restart":
 			_load(index)
 			_resume()
+		"sensitivity":
+			hud.sensitivity=menu.sensitivity
+			_save()
 		"music":
 			quiet=not quiet
 			if quiet: music.stop()
@@ -132,10 +185,18 @@ func _action(id:String) -> void:
 	match id:
 		"pause": _pause("pause")
 		"restart": _load(index)
-		"hint": hud.hint=Data.ROOMS[index][2] if hud.hint=="" else ""
+		"hint":
+			if not room.solved:
+				used_hint=true
+				var help_text:String=room.experiment.hint if room.experiment else Data.ROOMS[index][2]
+				hud.hint=help_text if hud.hint=="" else ""
 		"jump": jump_buffer=0.17
 		"use": room.use_at(actor.position)
-		"apply": room.apply(hud.selected)
+		"apply":
+			var before:bool=room.active[hud.selected]
+			room.apply(hud.selected)
+			if before!=room.active[hud.selected]:
+				_play("actuate",0.79 if before else 1.06)
 		_:
 			if id.begins_with("slot"):
 				var slot:=int(id.right(1))
@@ -164,16 +225,26 @@ func _physics_process(dt:float) -> void:
 		jump_buffer=0
 	jump_buffer-=dt
 	actor.velocity.y=clampf(actor.velocity.y-g*dt,-17,17)
+	if room.experiment:
+		actor.velocity.y=room.experiment.guide_vertical(actor.position.y,actor.velocity.y)
 	actor.move_and_slide()
 	var fast:bool=room.active[2] and room.laws[2]=="Slow light"
 	camera.fov=lerpf(camera.fov,73.0+(10*axis.length() if fast else 0.0),dt*5)
 	room.tick(dt,actor.position,-actor.basis.z)
+	if room.experiment and not room.solved:
+		hud.gauge=room.experiment.gauge
+		hud.fraction=room.experiment.fraction
+		if room.experiment.returning:
+			hud.goal="Leave your echo on B and return through glass to A."
 	remaining-=dt
 	hud.prompt=notice if remaining>0 else room.prompt(actor.position)
 	if room.solved and actor.position.z < -11.35 and absf(actor.position.x)<1.6 and actor.position.y<1:
 		if index not in completed: completed.append(index)
+		best_times[index]=minf(elapsed,best_times.get(index,INF))
+		if not used_hint and elapsed<Data.PAR[index] and index not in mastered:
+			mastered.append(index)
 		_save()
-		_pause("end" if index==17 else "clear")
+		_pause("end" if index==last_room else "clear")
 
 func _notification(what:int) -> void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and running:
