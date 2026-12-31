@@ -1,6 +1,6 @@
 extends "res://game/fixtures.gd"
 ## One live experiment. Linked chambers replace this child between stages while
-## the room, player timer, campaign record and chapter architecture persist.
+## the room, campaign record and architecture persist.
 const Data = preload("res://game/catalog.gd")
 const EXAMPLE := {"orbit":18,"counter":19,"double":20,"bounce":21,"freeze":22,
 	"pendulum":23,"echo":24,"slip":25,"loft":26,"return":25}
@@ -15,23 +15,18 @@ const LOW_EDGE = 4.5
 const HIGH_EDGE = 5.7
 const MAX_SAMPLES = 260
 
-signal message(text:String)
+signal message(code:String)
 signal impact
 var reserve:=0.0
-var has_relay:=false
 var triple_lock:=false
 var kind:String
 var active:Array
 var laws:Array
-var objective:String
 var hint:String
 var complete:=false
-var prompt:=""
-var gauge:=""
 var fraction:=0.0
 var barrier:StaticBody3D
 var pane:Node3D
-var screen:Label3D
 var lamp:MeshInstance3D
 var receiving:MeshInstance3D
 
@@ -45,6 +40,8 @@ var circuits:=0
 var powered:=false
 var height:=0.0
 var platform:Node3D
+var winding:MeshInstance3D
+var meter:MeshInstance3D
 var trail:MultiMeshInstance3D
 var trace_pos:=Vector3.ZERO
 var traced:=0
@@ -67,7 +64,8 @@ var plate_a:MeshInstance3D
 var plate_b:MeshInstance3D
 var point_b:=B
 var returning:=false
-var labels:Array[Label3D]=[]
+var recorder:MeshInstance3D
+var destination:MeshInstance3D
 
 func build(part:String,states:Array,charge:=0.0) -> void:
 	kind=part
@@ -75,7 +73,6 @@ func build(part:String,states:Array,charge:=0.0) -> void:
 	active=states
 	var sample:Array=Data.ROOMS[EXAMPLE[part]]
 	laws=sample[3]
-	objective=sample[1]
 	hint=sample[2]
 	match part:
 		"orbit","counter","double": _loop_setup()
@@ -94,7 +91,7 @@ func _glass(z:float)->void:
 		box(Vector3(x,0,0),Vector3(0.026,8,0.12),CYAN,true,pane)
 	for y in [-3,0,3]:
 		box(Vector3(0,y,0),Vector3(18,0.04,0.12),CYAN,true,pane)
-	sign3("PHASE",Vector3(0,-1.2,0.09),0.006,WHITE,pane)
+	mark("phase",Vector3(1,-1.25,0.09),1.15,CYAN,pane)
 
 func sync() -> void:
 	if pane:
@@ -112,10 +109,13 @@ func sync() -> void:
 		recorded=0
 		accumulator=0
 
+func can_use(p:Vector3)->bool:
+	return orb!=null and not (active[2] or complete) and _distance(p,CONSOLE)<2.65
+
 func use_at(p:Vector3)->void:
 	if orb and _distance(p,CONSOLE)<2.65 and not complete:
 		if active[2]:
-			message.emit("Release Stasis to relaunch")
+			message.emit("blocked")
 			return
 		orb.position.y=1.48
 		bounce_speed=0
@@ -140,7 +140,10 @@ func _loop_setup()->void:
 	box(HUB+Vector3.UP*1.54,Vector3(0.68,3.08,0.68),INK)
 	for y in [0.2,1.4,2.95]:
 		box(HUB+Vector3.UP*y,Vector3(0.73,0.08,0.73),GOLD,true)
-	screen=sign3("0 m²",HUB+Vector3(0,2.4,0.36),0.0035)
+	winding=mark("ring" if direction==0 else "clockwise",HUB+Vector3(0,2.2,0.36),0.56,Color("c29bff"))
+	if direction<0: winding.scale.x*=-1
+	meter=box(HUB+Vector3(0,0.34,0.36),Vector3(0.18,0.87,0.02),CYAN,true)
+	meter.hide()
 	platform=group(ORIGIN)
 	box(Vector3.ZERO,Vector3(2.5,0.07,2.5),INK,false,platform)
 	lamp=box(Vector3.UP*0.052,Vector3(2.2,0.04,2.2),GOLD,true,platform)
@@ -168,6 +171,7 @@ func _reset_trace()->void:
 	area=0
 	previous=Vector2.ZERO
 	trail.multimesh.visible_instance_count=0
+	meter.hide()
 
 func _loop_step(dt:float,p:Vector3)->void:
 	var v:=Vector2(p.x-ORIGIN.x,p.z-ORIGIN.z)
@@ -178,35 +182,28 @@ func _loop_step(dt:float,p:Vector3)->void:
 			_reset_trace()
 			height=0
 			platform.position.y=0
-			message.emit("Lift lost  /  return to brass")
+			message.emit("blocked")
 			return
 		height=minf(3.7,height+dt*2.7)
 		platform.position.y=height
 		fraction=height/3.7
-		gauge="LIFT    %.1f m" % height
-		prompt="Stay over the brass pad"
 		if p.y>=3.55 and height>=3.55:
 			if kind=="double":
-				prompt="Reverse gravity to reach the ceiling"
 				complete=active[0] and p.y>=6
 			else: complete=true
 		return
-	var guide:="Either direction" if direction==0 else ("Clockwise" if direction>0 else "Counterclockwise")
-	gauge="%s    %d / 32 m²" % [guide.to_upper(),roundi(absf(area))]
 	fraction=clampf(absf(area)/32,0,1)
-	if has_relay and absf(area)>32:
-		gauge+="    +%.1f s" % (clampf((absf(area)-32)/52,0,1)*0.75)
-	screen.text="%d m²" % roundi(area)
-	if not active[2]:
-		prompt="Apply Area lift on the brass pad"
-		return
+	meter.visible=fraction>0.01
+	if meter.visible:
+		meter.scale.y=fraction
+		meter.position.y=0.34+0.435*fraction
+		var valid:=direction==0 or signf(area)==direction
+		meter.material_override=mat(CYAN if valid else RED,true)
+	if not active[2]: return
 	if within and not drawing and p.y<0.3:
 		drawing=true
 		trace_pos=p
-	if not drawing:
-		prompt="Step onto brass to begin"
-		return
-	prompt="Close the loop on brass" if departed else guide+" from brass"
+	if not drawing: return
 	area+=0.5*previous.cross(v)
 	previous=v
 	if v.length()>3: departed=true
@@ -217,15 +214,14 @@ func _loop_step(dt:float,p:Vector3)->void:
 		trail.multimesh.visible_instance_count=mini(traced,192)
 		trace_pos=p
 	if not (within and departed and p.y<0.3): return
-	if absf(area)<32:
-		message.emit("Too little area  /  walk a wider loop")
-	elif direction!=0 and signf(area)!=direction:
-		message.emit("Wrong winding  /  reverse your route")
+	if absf(area)<32 or (direction!=0 and signf(area)!=direction):
+		message.emit("blocked")
 	elif kind=="double" and circuits==0:
 		reserve=clampf((absf(area)-32)/52,0,1)
 		circuits=1
 		direction=-1
-		message.emit("One stored  /  now counterclockwise")
+		winding.scale.x*=-1
+		message.emit("return")
 	else:
 		var work:=clampf((absf(area)-32)/52,0,1)
 		reserve=(reserve+work)*0.5 if circuits else work
@@ -243,7 +239,7 @@ func _bounce_setup()->void:
 	if kind=="freeze": _glass(-2.2)
 	box(CONSOLE+Vector3.UP*0.61,Vector3(1.5,1.22,0.78),INK)
 	box(CONSOLE+Vector3.UP*1.25,Vector3(1.51,0.1,0.79),GOLD,true)
-	sign3("RELEASE",CONSOLE+Vector3(0,0.87,0.4),0.0036)
+	mark("hand",CONSOLE+Vector3(0,0.68,0.4),0.74,GOLD)
 	orb=core(Vector3(-2,1.48,0.3),WHITE)
 	var base:=Vector3(-2,0,0.3)
 	outline(base+Vector3.UP*0.055,1.65,56,GOLD)
@@ -254,12 +250,13 @@ func _bounce_setup()->void:
 		box(base+off+Vector3.UP*5.1,Vector3(0.14,1.2,0.14),RED,true)
 	for y in [LOW_EDGE,HIGH_EDGE]: outline(base+Vector3.UP*y,1.68,56,RED)
 	box(base+Vector3.UP*7.48,Vector3(3.2,0.19,3.2),INK)
-	screen=sign3("0.0 m",base+Vector3(0,3,-1.56),0.005)
 	if kind!="bounce":
 		receiving=pad(HIGH,1.5,GOLD)
 		var upper:=kind=="pendulum"
-		sign3("↑" if upper else "B",HIGH+Vector3.UP*2,0.013,GOLD)
-		if upper: outline(HIGH+Vector3.UP*7.78,1.62,4,GOLD)
+		mark("diamond",HIGH+Vector3.UP*2.35,0.98,GOLD)
+		if upper:
+			mark("up",HIGH+Vector3.UP*3.35,0.78,CYAN)
+			outline(HIGH+Vector3.UP*7.78,1.62,4,GOLD)
 
 func _bounce_step(dt:float,p:Vector3)->void:
 	if released and not active[2]:
@@ -278,31 +275,21 @@ func _bounce_step(dt:float,p:Vector3)->void:
 		if orb.position.y>6.98:
 			released=false
 			orb.position.y=1.48
-			message.emit("Breaker tripped  /  relaunch")
+			message.emit("blocked")
 	var y:=orb.position.y
 	var band:=y>=LOW_EDGE and y<=HIGH_EDGE
 	captured=released and band and (active[2] or kind=="bounce")
-	screen.text="%.1f m" % y
-	gauge="REBOUND %02d    %.1f m    /    4.5 – 5.7 m" % [hits,y]
 	fraction=clampf(y/7,0,1)
 	if captured:
 		var gain:=clampf((y-LOW_EDGE)/(HIGH_EDGE-LOW_EDGE),0,1)
-		gauge="HOLD    %.1f m    /    STASIS" % y
-		if has_relay: gauge+="    +%.1f s" % (gain*0.75)
 		if kind=="bounce":
 			complete=true
 			return
 		var upper:=kind=="pendulum"
-		prompt="Release Gain  /  keep Stasis" if active[1] else ("Reach the upper switch" if upper else "Cross to B")
 		complete=_distance(p,HIGH)<1.45 and (p.y>6 if upper else p.y<0.25)
 		if complete:
 			reserve+=gain
 			receiving.material_override=mat(CYAN,true)
-	elif not released:
-		prompt="Use  /  launch core" if _distance(p,CONSOLE)<2.65 else "Approach the striped console"
-	elif active[2]: prompt="Frozen outside red  /  release Stasis"
-	elif kind!="bounce" and band: prompt="Apply Stasis now"
-	else: prompt="Gain increases each rebound" if not active[1] else "Watch the red band"
 
 func _echo_setup()->void:
 	if kind in ["slip","return"]: _glass(-0.65)
@@ -312,25 +299,28 @@ func _echo_setup()->void:
 		solid(base,Vector3(3.6,3,3.6))
 		box(base,Vector3(3.6,3,3.6),STEEL)
 		box(base+Vector3.UP*1.32,Vector3(3.62,0.12,3.62),RED,true)
-		sign3("B    ↑",base+Vector3.BACK*1.81,0.009)
+		mark("up",base+Vector3.BACK*1.81,1.0,CYAN)
 	delay={"echo":4.0,"slip":1.7,"loft":2.1,"return":1.35}[kind]
 	if kind in ["loft","return"]:
 		delay=snappedf(delay+reserve*0.75,0.1)
 	samples.resize(MAX_SAMPLES)
 	plate_a=pad(A,1.52,CYAN)
 	plate_b=pad(point_b,1.52,GOLD)
-	labels=[sign3("A",A+Vector3.UP*1.9,0.014,CYAN),sign3("B",point_b+Vector3.UP*1.9,0.014,GOLD)]
+	recorder=mark("ring",A+Vector3.UP*2.35,0.92,CYAN)
+	destination=mark("diamond",point_b+Vector3.UP*2.35,1.0,GOLD)
+	for icon in [recorder,destination]:
+		icon.material_override=icon.material_override.duplicate()
+		icon.material_override.billboard_mode=BaseMaterial3D.BILLBOARD_FIXED_Y
+		icon.material_override.billboard_keep_scale=true
 	if kind=="return":
 		triple_lock=true
-		objective="Link A to B and back with all three laws active."
-		hint="Record on A before slowing time. Hold Echo, Phase and Time slip together to cross. At B, restore time to record a new pause, slow time again and return to A."
+		hint="Record on cyan. Cross with all powers. Restore time to record again, then slow it to return."
 	ghost=group(A)
 	var glass_body:=Color("69fafb77")
 	box(Vector3(0,1.56,0),Vector3(0.39,0.39,0.39),glass_body,true,ghost)
 	box(Vector3(0,1.57,0),Vector3(0.41,0.038,0.41),CYAN,true,ghost)
 	for i in 6:
 		box(Vector3(0,1.18-i*0.16,0),Vector3(0.64-i*0.067,0.128,0.33),glass_body,true,ghost)
-	sign3("ECHO",Vector3.UP*2.35,0.004,CYAN,ghost).billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	ghost.hide()
 
 func _on_plate(p:Vector3,q:Vector3)->bool:
@@ -339,8 +329,6 @@ func _on_plate(p:Vector3,q:Vector3)->bool:
 func _echo_step(dt:float,p:Vector3)->void:
 	var origin:=point_b if returning else A
 	var dest:=A if returning else point_b
-	var name_a:="B" if returning else "A"
-	var name_b:="A" if returning else "B"
 	# Use a ring buffer so a long attempt never allocates a longer replay.
 	var period:=roundi(delay*30)
 	var slowing:bool=active[2]
@@ -366,20 +354,15 @@ func _echo_step(dt:float,p:Vector3)->void:
 			if _on_plate(samples[posmod(cursor-1-i,MAX_SAMPLES)],origin): held+=1
 			else: break
 	fraction=float(held)/period
-	gauge="ECHO    %.1f / %.1f s    ×%s" % [held/30.0,delay,"0.25" if slowing else "1"]
-	plate_a.material_override=mat(WHITE if (arrived if returning else on_origin) else CYAN,true)
-	plate_b.material_override=mat(WHITE if (on_origin if returning else arrived) else GOLD,true)
-	if on_origin and arrived and triple_lock and active.count(true)!=3:
-		prompt="Align all three laws to seal the relay"
-		return
+	var source:=plate_b if returning else plate_a
+	var target:=plate_a if returning else plate_b
+	source.material_override=mat(WHITE if on_origin else CYAN,true)
+	target.material_override=mat(WHITE if arrived else GOLD,true)
+	if on_origin and arrived and triple_lock and active.count(true)!=3: return
 	if on_origin and arrived:
 		if kind=="return" and not returning:
 			returning=true
-			labels[0].modulate=GOLD
-			labels[1].modulate=CYAN
-			message.emit("Reverse the relay  /  record on B")
+			recorder.position=point_b+Vector3.UP*2.35
+			destination.position=A+Vector3.UP*2.35
+			message.emit("return")
 		else: complete=true
-	if not active[1]: prompt="Apply Echo on "+name_a
-	elif _on_plate(p,origin): prompt=("Go to "+name_b if fraction>=0.98 else "Hold on "+name_a+" to record")
-	elif held>0 or on_origin: prompt="Run to "+name_b+" while the echo holds "+name_a
-	else: prompt="Return to "+name_a+" to record"

@@ -1,6 +1,6 @@
 extends "res://game/fixtures.gd"
 
-signal feedback(text:String)
+signal feedback(code:String)
 signal latched
 signal stage_changed
 signal impact
@@ -17,9 +17,11 @@ var active := [false,false,false]
 var locks := {}
 var solved := false
 var doors:Array[Node3D] = []
-var status:Label3D
+var status:MeshInstance3D
 var light:MeshInstance3D
 var carriage:Node3D
+var thrust:MeshInstance3D
+var dock_pad:MeshInstance3D
 var rail_x := 0.0
 var speed := 0.0
 var dock := -6.0
@@ -41,7 +43,7 @@ var dial:Node3D
 var ring:Node3D
 var lengths := [10,12,16,20]
 var setting := 0
-var readout:Label3D
+var readout:MeshInstance3D
 var veil:StaticBody3D
 var glass:Node3D
 var emitter:Node3D
@@ -81,19 +83,19 @@ func build(id:int) -> void:
 				contact = pad(ceiling,1.7,RED)
 				box(ceiling-Vector3.UP*0.04,Vector3(2.9,0.03,2.9),RED,true)
 				outline(Vector3(ceiling.x,0.03,ceiling.z),1.6,4,WHITE)
-				sign3("↑",Vector3(ceiling.x,5,ceiling.z),0.03,RED)
+				mark("up",Vector3(ceiling.x,5,ceiling.z),1.3,CYAN)
 			"ledge":
 				var p := ledge-Vector3.UP*1.5
 				box(p,Vector3(3.6,3,3.6),STEEL)
 				solid(p,Vector3(3.6,3,3.6))
 				box(p+Vector3(0,1.34,0),Vector3(3.64,0.15,3.64),RED,true)
-				sign3("↑   03 M",p+Vector3(0,0,1.81))
+				mark("up",p+Vector3(0,0,1.81),1.0,CYAN)
 				contact = pad(ledge,1.55,RED)
 			"wall":
 				box(Vector3(0,1.6,-4),Vector3(18,3.2,1.1),STEEL)
 				box(Vector3(0,3.1,-4),Vector3(18,0.12,1.15),WHITE,true)
 				solid(Vector3(0,1.6,-4),Vector3(18,3.2,1.1))
-				sign3("↑   CLEARANCE     03.2",Vector3(0,2,-3.43))
+				mark("up",Vector3(0,2,-3.43),1.0,CYAN)
 			"veil","nearveil": _veil()
 	_sync()
 
@@ -108,12 +110,9 @@ func _load_experiment()->void:
 	add_child(experiment)
 	experiment.build(parts[stage],active,reserve)
 	experiment.impact.connect(impact.emit)
-	experiment.has_relay=stage+1<parts.size()
-	if experiment.has_relay:
-		if experiment.orb: experiment.hint+=" A higher capture gives your echo longer."
-		if experiment.platform: experiment.hint+=" A wider loop gives your echo longer."
-	if stage>0 and experiment.ghost:
-		experiment.hint+=" Your last trial banked %.1f extra seconds." % (experiment.reserve*0.75)
+	if stage+1<parts.size():
+		if experiment.orb: experiment.hint+=" Catch higher for a longer echo."
+		if experiment.platform: experiment.hint+=" Wider loops extend your echo."
 	experiment.message.connect(feedback.emit)
 	laws=experiment.laws
 	_sync()
@@ -128,9 +127,9 @@ func _exit_hall() -> void:
 		box(Vector3(-side*0.78,0,0.1),Vector3(0.05,3.72,0.02),INK,false,d)
 		box(Vector3(side*1.10,0,-1),Vector3(0.055,0.025,20),WHITE)
 	light = box(Vector3(0,3.84,-12.16),Vector3(3.3,0.08,0.04),RED,true)
-	status = sign3("LOCKED",Vector3(0,4.15,-12.15),0.004)
-	sign3(Catalog.ROOMS[index][5],Vector3(0,5.55,-12.3),0.005,WHITE)
-	sign3("EXIT",Vector3(0,0.04,-9.6),0.009,INK).rotation.x=-PI/2
+	box(Vector3(0,5.36,-12.68),Vector3(1.7,1.72,0.62),INK)
+	status=mark("lock",Vector3(0,5.36,-12.35),1.25,RED)
+	mark("up",Vector3(0,0.04,-9.6),1.12,INK).rotation.x=-PI/2
 
 func _rail() -> void:
 	rail_x = -4.9 if "light" in parts or "ring" in parts else 0
@@ -138,7 +137,7 @@ func _rail() -> void:
 	for s in [-1,1]:
 		box(Vector3(rail_x+s*0.78,0.06,0),Vector3(0.16,0.12,18),INK)
 		box(Vector3(rail_x+s*0.78,0.125,0),Vector3(0.07,0.015,18),STEEL)
-	pad(Vector3(rail_x,0.1,dock),1.52,RED)
+	dock_pad=pad(Vector3(rail_x,0.1,dock),1.52,RED)
 	for s in [-1,1]:
 		for j in 6:
 			box(Vector3(rail_x+1.66*s,0.04,dock-1.22+j*0.48),Vector3(0.56,0.04,0.2),INK).rotation.y=-0.42
@@ -158,12 +157,11 @@ func _rail() -> void:
 	body.reparent(carriage,false)
 	for j in 8:
 		box(Vector3(0,0.94,-0.7+j*0.2),Vector3(0.69,0.7,0.08),GOLD,false,carriage).rotation.z=j*0.3
-	sign3("F    ⇄    −kF",Vector3(0,0.96,1.28),0.0038,WHITE,carriage)
+	thrust=mark("opposed",Vector3(0,0.96,1.28),0.78,GOLD,carriage)
 	box(Vector3(rail_x,0.45,-8.9),Vector3(2,0.9,0.25),INK)
-	sign3("DOCK",Vector3(rail_x,0.5,-8.74))
 
 func _cargo() -> void:
-	cube = core(Vector3(-3,0.66,5),WHITE)
+	cube = core(Vector3(-3,0.66,5),WHITE,true)
 	if "lift" in parts:
 		home = Vector3(3.4,5.2,0.5)
 		outline(Vector3(home.x,0.035,home.z),1.36,4,RED)
@@ -171,7 +169,7 @@ func _cargo() -> void:
 		box(home+Vector3.UP*0.6,Vector3(2.8,0.1,2.8),RED,true)
 		for side in [-1,1]:
 			box(home+Vector3(side*1.2,1.7,0),Vector3(0.08,2,0.08),INK)
-		sign3("↑",home+Vector3(0,-1,0),0.016)
+		mark("up",home+Vector3(0,-1,0),1.0,GOLD)
 	else:
 		twin = core(Vector3(3,0.66,5),RED)
 		home = Vector3(-5,0,-2.2 if "veil" in parts else -1)
@@ -187,24 +185,30 @@ func _metric() -> void:
 		field_shapes.append([outline(p+Vector3.UP*0.066,RADIUS,64,GOLD),outline(p+Vector3.UP*0.065,RADIUS,4,CYAN)])
 		box(p+Vector3.UP*0.14,Vector3(0.4,0.28,0.4),INK)
 		box(p+Vector3.UP*0.3,Vector3(0.35,0.06,0.35),GOLD,true)
-	if "skyfield" in parts: sign3("↑",Vector3(0,5,-1),0.02,RED)
+	if "skyfield" in parts: mark("up",Vector3(0,5,-1),1.3,CYAN)
 
 func _ring() -> void:
 	probe = [4.0,3.0,5.0][[10,11,17].find(index)]
 	dial = group(center+Vector3(0,0,6.3))
 	box(Vector3(0,0.74,0),Vector3(1.9,1.48,0.56),INK,false,dial)
 	box(Vector3(0,1.52,0),Vector3(1.88,0.08,0.54),GOLD,true,dial)
-	readout = sign3("",Vector3(0,1.0,0.3),0.0036,WHITE,dial)
+	mark("hand",Vector3(0,0.60,0.30),0.63,GOLD,dial)
+	mark("dots4",Vector3(0,1.20,0.30),1.25,STEEL,dial)
+	readout=mark("dots1",Vector3(0,1.20,0.31),1.25,GOLD,dial)
 	var point := center+Vector3.FORWARD*probe
-	box(point+Vector3.UP*0.5,Vector3(0.22,1,0.22),RED,true)
-	sign3("R = %d m" % int(probe),point+Vector3.UP*1.5,0.005)
+	# Keep the distant target visible over the console at standing eye level.
+	box(point+Vector3.UP,Vector3(0.22,2,0.22),RED,true)
+	var target:=lengths.find(int(4*probe))+1
+	box(point+Vector3.UP*2.28,Vector3(1.92,0.56,0.16),INK)
+	mark("dots4",point+Vector3(0,2.28,0.09),1.86,STEEL)
+	mark("dots%d"%target,point+Vector3(0,2.28,0.10),1.86,RED)
 	_update_ring()
 
 func _update_ring() -> void:
 	if ring: ring.queue_free()
 	var radius:float = lengths[setting] / (4.0 if active[2] else TAU)
 	ring = outline(center+Vector3.UP*0.075,radius,64,GOLD)
-	readout.text = "C = %d m\nr = %.2f" % [lengths[setting],radius]
+	readout.mesh=stencil("dots%d"%(setting+1))
 	locks.ring = absf(radius-probe)<0.05 or (locks.ring and index!=17)
 	if locks.ring: ring.material_override = mat(CYAN,true).duplicate()
 	ring.material_override.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -214,7 +218,7 @@ func _light() -> void:
 	emitter = group(Vector3(0,0,start_z))
 	box(Vector3(0,0.7,0),Vector3(0.88,1.4,0.72),INK,false,emitter)
 	box(Vector3(0,1.45,0),Vector3(0.87,0.12,0.7),RED,true,emitter)
-	sign3("PULSE",Vector3(0,1.1,0.38),0.0035,WHITE,emitter)
+	mark("hand",Vector3(0,0.91,0.38),0.64,GOLD,emitter)
 	wave = group(emitter.position)
 	box(Vector3(0,0.3,0),Vector3(17.5,0.055,0.11),RED,true,wave)
 	box(Vector3(0,1.6,0),Vector3(17.5,3.2,0.04),Color("ff2f181b"),true,wave)
@@ -230,7 +234,7 @@ func _veil() -> void:
 		box(Vector3(0,i*3,0),Vector3(18,0.035,0.09),CYAN,true,glass)
 	for i in range(-8,9,2):
 		box(Vector3(i,0,0),Vector3(0.03,8,0.1),CYAN,true,glass)
-	sign3("PHASE  /  0",Vector3(0,-1,0.06),0.006,WHITE,glass)
+	mark("phase",Vector3(1,-1.25,0.07),1.15,CYAN,glass)
 
 func apply(slot:int) -> void:
 	if laws[slot].is_empty() or transfer>0: return
@@ -238,7 +242,7 @@ func apply(slot:int) -> void:
 	if enable:
 		if budget==1: active.fill(false)
 		elif active.count(true)>=budget:
-			feedback.emit("Two laws active  /  release one first")
+			feedback.emit("blocked")
 			return
 	active[slot] = enable
 	if cube and active[1] and "lift" in parts: carrying = false
@@ -246,6 +250,8 @@ func apply(slot:int) -> void:
 
 func _sync() -> void:
 	if experiment: experiment.sync()
+	if thrust and not (locks.get("brake",false) or locks.get("rail",false)):
+		thrust.mesh=stencil("up" if active[1] else "opposed")
 	var shell := get_child(0)
 	if shell.has_method("set_law"): shell.set_law(laws[2] if active[2] else "")
 	if veil:
@@ -275,29 +281,21 @@ func use_at(p:Vector3) -> void:
 		_update_ring()
 	elif emitter and _flat(p,emitter.position)<2.6 and not locks.light:
 		if carriage and not locks.brake:
-			feedback.emit("Dock the engine first")
+			feedback.emit("blocked")
 			return
 		wave.position = emitter.position
 		launched = true
 		wave.show()
 
-func prompt(p:Vector3) -> String:
-	if solved:
-		if active[0] and laws[0]=="Reverse g": return "Release Reverse g to descend"
-		return "Proceed to the illuminated exit"
-	if experiment: return experiment.prompt
+func can_use(p:Vector3) -> bool:
+	if solved or transfer>0: return false
+	if experiment: return experiment.can_use(p)
 	if cube and not locks.get("lift",false):
-		if carrying: return "Use  /  release core"
-		if p.distance_to(cube.position)<3.6: return "Use  /  take core"
-	if dial and _flat(p,dial.position)<3: return "Use  /  cable %d m    •    probe %d m" % [lengths[setting],int(probe)]
+		return carrying or p.distance_to(cube.position)<3.6
+	if dial: return _flat(p,dial.position)<3
 	if emitter and not locks.light:
-		if launched: return "Run to the gold pad"
-		if _flat(p,emitter.position)<2.6: return "Use  /  send pulse"
-	if carriage and not (locks.get("brake",false) or locks.get("rail",false)):
-		if active[1] and "brake" in parts: return "Apply again to brake"
-		if not active[1] and speed==0: return "Object   /   Apply to start"
-	if index>=15 and active.count(true)==0: return "Two simultaneous laws available"
-	return ""
+		return _flat(p,emitter.position)<2.6 and (not carriage or locks.brake)
+	return false
 
 func tick(dt:float,p:Vector3,forward:Vector3) -> void:
 	if solved:
@@ -319,7 +317,7 @@ func tick(dt:float,p:Vector3,forward:Vector3) -> void:
 		locks[parts[stage]]=true
 		if stage+1<parts.size():
 			transfer=1.0
-			feedback.emit("Stage secured  /  changing laws")
+			feedback.emit("ok")
 			return
 	if carriage: _drive(dt)
 	if cube: _carry(dt,p,forward)
@@ -327,7 +325,7 @@ func tick(dt:float,p:Vector3,forward:Vector3) -> void:
 		if index!=17 or locks.ring:
 			locks.ledge=true
 			contact.material_override=mat(CYAN,true)
-		else: feedback.emit("Maintain contact with the brass ring")
+		else: feedback.emit("blocked")
 	if "roof" in parts and p.y>5.9 and _flat(p,ceiling)<1.65: locks.roof=true
 	if "wall" in parts and p.z < -4.7: locks.wall=true
 	if veil and p.z < veil.position.z-0.42: locks["veil" if "veil" in parts else "nearveil"]=true
@@ -344,7 +342,7 @@ func tick(dt:float,p:Vector3,forward:Vector3) -> void:
 	if launched:
 		wave.position.z -= (2.65 if active[2] else 24.0)*dt
 		if wave.position.z<=end_z:
-			feedback.emit("Signal arrived first  /  try again")
+			feedback.emit("blocked")
 			launched=false
 			wave.hide()
 		elif _flat(p,finish.position)<1.46:
@@ -355,7 +353,8 @@ func tick(dt:float,p:Vector3,forward:Vector3) -> void:
 	solved = not locks.values().has(false)
 	if solved:
 		light.material_override=mat(CYAN,true)
-		status.text="OPEN"
+		status.mesh=stencil("up")
+		status.material_override=mat(CYAN,true)
 		latched.emit()
 
 func _drive(dt:float) -> void:
@@ -372,14 +371,18 @@ func _drive(dt:float) -> void:
 	if (auto and carriage.position.z<=dock) or (not auto and speed==0 and absf(carriage.position.z-dock)<=1.32):
 		locks[key]=true
 		carriage.position.z=dock
+		dock_pad.material_override=mat(CYAN,true)
+		thrust.mesh=stencil("check")
+		thrust.material_override=mat(CYAN,true)
 		speed=0
 		impact.emit()
-		feedback.emit("Carriage docked")
+		feedback.emit("ok")
 	elif carriage.position.z < -7.65:
 		speed=0
 		carriage.position.z=5
 		active[1]=false
-		feedback.emit("Overshoot  /  brake before the stripes")
+		thrust.mesh=stencil("opposed")
+		feedback.emit("blocked")
 
 func _carry(dt:float,p:Vector3,forward:Vector3) -> void:
 	var lifting := "lift" in parts
@@ -396,7 +399,7 @@ func _carry(dt:float,p:Vector3,forward:Vector3) -> void:
 			locks.lift=true
 			cube.position=home
 			impact.emit()
-			feedback.emit("Core seated")
+			feedback.emit("ok")
 		return
 	if active[1]:
 		twin.position.x=-cube.position.x

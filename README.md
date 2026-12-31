@@ -10,9 +10,11 @@ Use **Sources → +** to add the [release feed](https://github.com/darknessest/a
 
 ## Play
 
-Move with the left thumb and swipe on the right to look. Tap a scope below the crosshair, then **Apply** to toggle it. Each chamber has one designated object or linked assembly. **Use** near a white core to guide or release it, at a dial to change the cable length, or by the emitter to launch a pulse. The question mark shows a hint. Walk into the lit elevator to complete a room.
+Move with the left thumb and swipe on the right to look. Tap a power symbol and use the matching power switch to toggle it. Cyan changes the player, amber changes an object and violet changes the world. The filled symbols are active. Small dots above them show how many can run at once.
 
-The **Chambers** menu lets you explore all 30 rooms. Swipe to change pages, or use the shoulder buttons. Checks mark completed rooms and a gold diamond marks a clear under par without hints. The Controls panel adjusts look sensitivity. A restart resets the apparatus. Relaunching resumes at the beginning of the last room.
+The hand appears near a usable device or core. Tap to interact or release a carried core. Double chevrons jump. The lightbulb opens a brief optional tip. Enter the lit elevator to finish.
+
+**Chambers** shows all 30 puzzles. Swipe or use the shoulder buttons to turn the page. A check marks a solved chamber. Take as long as you like and use hints freely. The controls panel shows the bindings for your input device and adjusts look sensitivity. Relaunching resumes at the start of the last room.
 
 | Action | Controller | Keyboard and mouse |
 |---|---|---|

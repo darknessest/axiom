@@ -24,7 +24,7 @@ def source(ipa: Path, repository: str, tag: str) -> dict:
         "size": ipa.stat().st_size,
         "sha256": hashlib.sha256(ipa.read_bytes()).hexdigest(),
         "minOSVersion": info["MinimumOSVersion"],
-        "localizedDescription": "30 chambers across 10 chapters. Chain up to three laws, race your echo and earn mastery marks.",
+        "localizedDescription": "Explore 30 chambers with symbol-based controls, color-coded powers and optional hints. Your discoveries are saved without a time score.",
     }
     app = {
         "name": info["CFBundleDisplayName"],

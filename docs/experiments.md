@@ -12,15 +12,15 @@
 
 **Radiance** treats light as a finite-speed signal. In *Late Light*, use an emitter and beat a signal to its receiver. *Blind Spot* makes you change law after passing through a wall. *Afterimage* ties the transmitter to a mechanical interlock. A travelling color shift and a speed-dependent field of view convey the change. These are visual cues, not a relativistic simulation.
 
-**Synthesis** authorizes two laws simultaneously. *Superposition* needs intersecting fields at ceiling height. *Transmission* asks you to beat a wave through glass. *Necessary Truth* combines a persistent mechanical latch, a live geometric constraint and a jump. The clue above each exit doubles as a future narration cue.
+**Synthesis** authorizes two laws simultaneously. *Superposition* needs intersecting fields at ceiling height. *Transmission* asks you to beat a wave through glass. *Necessary Truth* combines a persistent mechanical latch, a live geometric constraint and a jump. The exit triggers a cue for future narration.
 
 **Holonomy** converts the signed area of a walk into lift. The game sums half the cross product of each pair of successive displacements from the brass pad. In *Enclosed Work*, a loop enclosing 32 square metres in either direction powers the field. *Wrong Way Up* requires a counterclockwise circuit through glass. *Double Winding* takes two opposite loops followed by a gravity reversal.
 
 **Resonators** changes the ratio of rebound speed to impact speed from 0.74 to 1.34. In *Overunity*, three amplified impacts reach the capture band. In *Suspension*, freeze the core between 4.5 and 5.7 metres, release Gain and phase through the barrier. *Inverted Pendulum* puts the second contact on the ceiling. Stasis holds velocity as well as position. An overload resets the launcher.
 
-**Causality** asks a delayed recording to occupy A while you reach B. *Second Witness* gives you four seconds. *Borrowed Time* shortens the delay and puts glass in the way. Time slip runs the recording clock at one quarter speed, but you need to release it briefly to phase through the glass. *Future Tense* requires a mid-run swap to low gravity and a landing on a raised platform.
+**Causality** asks a delayed recording to occupy the cyan ring while you reach the gold diamond. *Second Witness* gives you four seconds. *Borrowed Time* shortens the delay and puts glass in the way. Time slip runs the recording clock at one quarter speed, but you need to release it briefly to phase through the glass. *Future Tense* requires a mid-run swap to low gravity and a landing on a raised platform.
 
-**Paradox** transfers energy between trials. In *Zero Sum*, the area of your circuit determines how long your echo can hold A. In *Backscatter*, the height of your frozen core banks time for a two-way relay. *Last Postulate* combines opposite circuits, a captured rebound and the relay. Each trial changes the available laws. The relay requires all three simultaneously when both plates engage. A restart resets the entire chain.
+**Paradox** transfers energy between trials. In *Zero Sum*, the area of your circuit determines how long your echo can hold the ring. In *Backscatter*, the height of your frozen core banks time for a two-way relay. *Last Postulate* combines opposite circuits, a captured rebound and the relay. Each trial changes the available laws. The relay requires all three simultaneously when both plates engage. A restart resets the entire chain.
 
 ## Further experiments for playtesting
 

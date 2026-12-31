@@ -4,8 +4,8 @@ const RED = Color("fb4326")
 const WHITE = Color("fff3db")
 const INK = Color("1e2225")
 const STEEL = Color("525457")
-const CYAN = Color("80f6ec")
-const GOLD = Color("ffc071")
+const CYAN = Color("5ce4f1")
+const GOLD = Color("ffbf65")
 var materials := {}
 
 func mat(c:Color, lit:bool=false) -> StandardMaterial3D:
@@ -48,16 +48,82 @@ func solid(p:Vector3, size:Vector3) -> StaticBody3D:
 	add_child(body)
 	return body
 
-func sign3(txt:String,p:Vector3,scale_px:float=0.005,color:Color=WHITE,root:Node3D=self) -> Label3D:
-	var n := Label3D.new()
+# Flat stencil marks face local +Z. One shared mesh per design, one draw per
+# mark, including multi-stroke emblems. Coordinates use a 20-unit icon grid.
+const Glyph = preload("res://game/glyphs.gd")
+var _stencils := {}
+
+func _stroke(vertices:PackedVector3Array, path:PackedVector2Array, width:=2.2) -> void:
+	for i in range(1,path.size()):
+		var axis := (path[i]-path[i-1]).normalized()
+		var edge := axis.orthogonal()*width*0.5
+		var extension := axis*width*0.18
+		var a := path[i-1]-extension
+		var b := path[i]+extension
+		for point in [a+edge,b-edge,a-edge,b-edge,a+edge,b+edge]:
+			vertices.append(Vector3(point.x,-point.y,0)*0.05)
+
+func _arc(vertices:PackedVector3Array, origin:Vector2, radius:float, from:float, to:float, width:=2.2) -> void:
+	var path := PackedVector2Array()
+	for i in 33:
+		path.append(origin+Vector2.from_angle(lerpf(from,to,i/32.0))*radius)
+	_stroke(vertices,path,width)
+
+func stencil(shape:String) -> ArrayMesh:
+	if _stencils.has(shape):
+		return _stencils[shape]
+	var verts := PackedVector3Array()
+	match shape:
+		"up":
+			for y in [-7,1]:
+				_stroke(verts,[Vector2(-8,y+6),Vector2(0,y),Vector2(8,y+6)],3.0)
+		"lock":
+			_arc(verts,Vector2(0,-2),5,PI,TAU,2.7)
+			_stroke(verts,[Vector2(-6,3),Vector2(6,3)],9)
+		"hand":
+			var hand:=PackedVector2Array()
+			for i in range(0,Glyph.HAND.size(),2):
+				hand.append(Vector2(Glyph.HAND[i],Glyph.HAND[i+1])*0.625)
+			_stroke(verts,hand,1.5)
+		"phase":
+			_stroke(verts,[Vector2(-9,0),Vector2(9,0)])
+			_stroke(verts,[Vector2(4,-5),Vector2(9,0),Vector2(4,5)])
+			for side in [-1,1]:
+				_stroke(verts,[Vector2(0,side*3),Vector2(0,side*9)])
+		"opposed":
+			for side in [-1,1]:
+				_stroke(verts,[Vector2(2*side,0),Vector2(9*side,0)])
+				_stroke(verts,[Vector2(5*side,-4),Vector2(9*side,0),Vector2(5*side,4)])
+		"ring":
+			_arc(verts,Vector2.ZERO,8,0,TAU,2.7)
+		"diamond":
+			_stroke(verts,[Vector2(0,-9),Vector2(9,0),Vector2(0,9),Vector2(-9,0),Vector2(0,-9)],2.8)
+		"clockwise":
+			_arc(verts,Vector2.ZERO,7.4,0.68,TAU-0.18)
+			_stroke(verts,[Vector2(2,-3),Vector2(7,-0.5),Vector2(10,-6)])
+		"check":
+			_stroke(verts,[Vector2(-8,0),Vector2(-2,6),Vector2(8,-6)],2.8)
+		_:
+			# The dial and its target use the same four-position light pattern.
+			assert(shape.begins_with("dots"))
+			for i in int(shape.right(1)):
+				_arc(verts,Vector2(i*5-7.5,0),0.84,0,TAU,1.8)
+	var arrays:=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=verts
+	var mesh:=ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	_stencils[shape]=mesh
+	return mesh
+
+func mark(shape:String,p:Vector3,size:float,c:Color,root:Node3D=self) -> MeshInstance3D:
+	var n:=MeshInstance3D.new()
+	n.mesh=stencil(shape)
+	n.material_override=mat(c,true)
+	n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(n)
-	n.position = p
-	n.text = txt
-	n.modulate = color
-	n.pixel_size = scale_px
-	n.font_size = 64
-	n.outline_size = 0
-	n.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	n.position=p
+	n.scale=Vector3.ONE*size
 	return n
 
 func pad(p:Vector3, r:float, c:Color) -> MeshInstance3D:
@@ -67,7 +133,7 @@ func pad(p:Vector3, r:float, c:Color) -> MeshInstance3D:
 		box(p+Vector3(0,0.04,i*(r-0.09)),Vector3(2*r-0.08,0.02,0.1),WHITE,true)
 	return box(p+Vector3.UP*0.04,Vector3(2*r-0.38,0.02,2*r-0.38),c,true)
 
-func core(p:Vector3, c:Color) -> Node3D:
+func core(p:Vector3, c:Color, movable:=false) -> Node3D:
 	var root := group(p)
 	box(Vector3.ZERO,Vector3.ONE*1.12,c,false,root)
 	for i in [-1,1]:
@@ -75,6 +141,10 @@ func core(p:Vector3, c:Color) -> Node3D:
 			box(Vector3(0,i*0.5,j*0.5),Vector3(1.2,0.19,0.19),INK,false,root)
 			box(Vector3(i*0.5,0,j*0.5),Vector3(0.19,1.2,0.19),INK,false,root)
 			box(Vector3(i*0.5,j*0.5,0),Vector3(0.19,0.19,1.2),INK,false,root)
+		if movable:
+			box(Vector3(0,0,i*0.57),Vector3(0.64,0.64,0.04),INK,false,root)
+			mark("hand",Vector3(0,0,i*0.60),0.54,GOLD,root).rotation.y=PI if i<0 else 0.0
+			continue
 		box(Vector3(0,0,i*0.57),Vector3(0.42,0.42,0.04),INK,false,root).rotation.z=PI/4
 		box(Vector3(0,0,i*0.6),Vector3(0.22,0.22,0.04),GOLD,true,root).rotation.z=PI/4
 	return root

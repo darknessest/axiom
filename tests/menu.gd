@@ -71,17 +71,13 @@ func _test() -> void:
 	for row in Catalog.ROOMS:
 		titles.append(row[0])
 	var last := titles.size() - 1
-	_check(titles.size() == Catalog.CHAPTERS.size() * 3, "Missing chapter rows")
+	_check(titles.size() == 2 * Menu.PAGE_SIZE, "Missing chamber rows")
 	view.size = Vector2i(667, 375)
 	root.add_child(view)
 	view.add_child(menu)
 	menu.completed = [1, last]
-	menu.mastered = [1]
-	menu.best_times = {1: 8.19, last: 71.4}
-	menu.last_time = 73.2
 	menu.action.connect(func(id: String): emitted.append(id))
-	_check(menu._clock(59.97) == "01:00.0", "Clock rollover")
-	for size in [Vector2i(667, 375), Vector2i(1280, 720), Vector2i(844, 390)]:
+	for size in [Vector2i(667, 375), Vector2i(1280, 720), Vector2i(844, 390), Vector2i(2670, 1878)]:
 		view.size = size
 		await process_frame
 		menu.show_menu("start", 0, 0, titles, true)
@@ -96,12 +92,14 @@ func _test() -> void:
 		_tap("prev_page")
 		var p := _target("level2")
 		_finger(p, true)
-		_finger(p - Vector2(170, 3), false)
+		_finger(p - Vector2(150, 3) * menu.scale, false)
 		_check(menu._buttons.has("level15"), "Swipe did not advance")
 		_actions([])
 		await process_frame
 		_tap("back")
 		_tap("controls")
+		_check(menu._device == Menu.Device.TOUCH, "Touch guide")
+		await process_frame
 		_layout()
 		_tap("faster")
 		_check(is_equal_approx(menu.sensitivity, 1.1), "Touch sensitivity increase")
@@ -147,8 +145,10 @@ func _test() -> void:
 	_key(KEY_DOWN)
 	_key(KEY_ENTER)
 	_key(KEY_MINUS)
+	_check(menu._device == Menu.Device.KEYS, "Keyboard guide")
 	_check(is_equal_approx(menu.sensitivity, 0.9), "Keyboard sensitivity change")
 	_pad(JOY_BUTTON_RIGHT_SHOULDER)
+	_check(menu._device == Menu.Device.PAD, "Controller guide")
 	_actions(["sensitivity", "sensitivity"])
 	menu.sensitivity = Menu.SENSITIVITY_MAX
 	_key(KEY_PLUS)

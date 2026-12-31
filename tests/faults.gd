@@ -25,13 +25,14 @@ func walk_path(rig,points:Array):
 	for p in points: rig.step(1.0/60,p)
 
 func _test():
-	check(Catalog.PAR.size()==Catalog.ROOMS.size(),"One target per room")
+	check(Catalog.ROOMS.size()==30,"Missing chambers")
 	check(Catalog.CHAPTERS.size()*3==Catalog.ROOMS.size(),"Picker layout matches campaign")
 	var registry:={}
 	for id in Catalog.ROOMS.size():
 		var room=Room.new()
 		root.add_child(room)
 		room.build(id)
+		check(room.find_children("*","Label3D",true,false).is_empty(),"Unexpected in-world text in room %d" % (id+1))
 		var title:String=Catalog.ROOMS[id][0]
 		check(not registry.has(title), "Repeated chamber title")
 		registry[title]=true

@@ -69,5 +69,35 @@ func run():
 	await frames(180)
 	check(game.room.solved,"transmission race with collision and game speed")
 	check(not game.running and menu._mode=="clear","walk through the released exit")
+	# The law strip collapses empty slots while preserving their logical bindings.
+	for id in [0,2,16,22,25]:
+		game._menu_action("level%d" % id)
+		await frames(2)
+		check(hud.hint.is_empty(),"Unrequested written help")
+		var centers: Array[Vector2] = []
+		for slot in 3:
+			if hud.laws[slot].is_empty(): continue
+			var center:Vector2=hud._slot_rect(slot).get_center()
+			for previous in centers:
+				check(center.distance_to(previous)>=72,"Overlapping power buttons")
+			centers.append(center)
+			tap(hud.offset+center*hud.scale)
+			check(hud.selected==slot,"Compacted selector chose wrong power")
+	game._menu_action("level22")
+	await frames(2)
+	check(not hud.can_use,"Hand visible away from the console")
+	hud._stick=Vector2.UP
+	await frames(35)
+	hud._stick=Vector2.ZERO
+	check(hud.can_use,"Hand missing in reach")
+	tap(hud.offset+hud._button("use")*hud.scale)
+	await frames(3)
+	check(game.room.experiment.released and hud.rebound,"Touch failed to launch core")
+	for slot in [1,2,0]:
+		tap(hud.offset+hud._slot_rect(slot).get_center()*hud.scale)
+		tap(hud.offset+hud._button("apply")*hud.scale)
+	check(hud.cue=="blocked" and hud.active.count(true)==2,"Missing capacity feedback")
+	await frames(55)
+	check(hud.cue.is_empty(),"Feedback symbol did not clear")
 	print("First-person control failures: ",failures)
 	quit(1 if failures else 0)

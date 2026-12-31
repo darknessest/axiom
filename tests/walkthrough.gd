@@ -211,6 +211,7 @@ func _run():
 		if game.index != id or not game.running or game.room.solved or game.room.locks.is_empty():
 			_fail("unexpected initial state for chamber %d" % (id + 1))
 			return
+		var started:=Engine.get_physics_frames()
 		# Undo the introductory camera yaw with a look gesture.
 		game.hud._accum = Vector2(game.actor.rotation.y, game.camera.rotation.x + 0.13) / game.hud.sensitivity
 		await physics_frame
@@ -230,6 +231,6 @@ func _run():
 		if game.running or not game.menu.visible or game.menu._mode!=expected or id not in game.completed:
 			_fail("did not transition through the exit")
 			return
-		print("Walked %02d  %s  %.2f s" % [id + 1, game.titles[id], game.elapsed])
+		print("Walked %02d  %s  %.2f s" % [id + 1, game.titles[id], (Engine.get_physics_frames()-started)/float(Engine.physics_ticks_per_second)])
 	print("Passed %d consecutive chamber exits." % (game.titles.size()-first))
 	quit()

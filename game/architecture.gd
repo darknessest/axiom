@@ -2,8 +2,6 @@ extends Node3D
 ## Static chamber shell. A single opaque mesh combines stone, fixtures and glass.
 ## Lighting of the shell is analytic, so only interactive objects need real lights.
 
-const WINGS := ["IMPULSE", "INVERSION", "RESONANCE", "MEASURE", "RADIANCE",
-	"SYNTHESIS", "HOLONOMY", "RESONATORS", "CAUSALITY", "PARADOX"]
 const DAYLIGHT := ["fff5dc", "85cdff", "91ebdd", "cfbeff", "ffca78",
 	"ff6758", "d3ff9e", "ff8bc9", "8caeff", "f1fcff"]
 const STONE := ["99968e", "61788d", "527971", "746e87", "ab906c",
@@ -269,10 +267,7 @@ func _galleries(chapter: int, room: int) -> void:
 					_box(Vector3(x+side*0.046,6.13+1.13*j,z),Vector3(0.18,0.089,5.83),_steel)
 			else:
 				_shutters(x, z, side, chapter, room)
-			if i == 1 or i == 3:
-				_legend("%02d" % (chapter*3+room+1), Vector3(x-side*0.01,2.65,z),side,0.019)
-				_legend(WINGS[chapter], Vector3(x-side*0.01,1.43,z),side,0.0034)
-			else:
+			if i % 2 == 0:
 				_panel(x, z, side, chapter, room)
 
 func _panel(x: float, z: float, side: int, chapter: int, room: int) -> void:
@@ -351,18 +346,6 @@ func _shutters(x: float, z: float, side: int, chapter: int, room: int) -> void:
 		9:
 			var y := 7.12+room*0.65
 			_box(Vector3(x+side*0.33,y,z),Vector3(0.58,2.34,5.6),_ink)
-
-func _legend(s: String, p: Vector3, side: int, scale_px: float) -> void:
-	var label := Label3D.new()
-	label.text = s
-	label.position = p
-	label.rotation.y = -side * PI / 2.0
-	label.font_size = 128
-	label.outline_size = 0
-	label.pixel_size = scale_px
-	label.modulate = _ink
-	label.double_sided = false
-	add_child(label)
 
 func _roof(chapter: int, room: int) -> void:
 	_box(Vector3(0,14.18,0),Vector3(22,0.36,27),_light,GLASS)
