@@ -45,3 +45,13 @@ shasum -a 256 -c Axiom.ipa.sha256
 ```
 
 The build produces `build/ios/Axiom.ipa`. Keep the bundle ID stable when updating to avoid splitting saved progress across different app containers.
+
+## Replay the campaign from an IPA
+
+Use only a **trusted Axiom build** matching this checkout. This test runs the game's packaged scripts using Godot 4.7.2 on the desktop. From the repository root, run the following command after downloading the IPA and its checksum.
+
+```sh
+python3 docs/qa/verify-ipa.py Axiom.ipa --sha256 "$(awk 'NR == 1 {print $1}' Axiom.ipa.sha256)"
+```
+
+The check validates the checksum, ZIP and app identity, then extracts the game pack into a temporary directory. Each replay uses an isolated profile. All 30 exits must work in order and the recorded chamber times must agree to a hundredth of a second across 30, 60 and 120 simulated frames per second. Physics stays at 60 Hz. The test exercises the shipped game data. Launching the native executable, measuring device performance and validating LiveContainer still require an iPhone or iPad.
